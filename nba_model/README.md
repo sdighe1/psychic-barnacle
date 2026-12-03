@@ -108,6 +108,13 @@ market is inverted) and three totals strikes nearest centre −3/0/+3 points of
 the ladder *as first listed* (later-added strikes are ignored, so the choice
 never uses later information).
 
+Notes: totals ladders are usually listed only ~22–23 h before tip-off (median
+lead time in the regular season), so `total_line_t24h` is missing for most games.
+That reflects when the market exists, not a data gap. The two
+candlestick tiers use different field names (historical: `close`, `volume`,
+`open_interest`; live: `close_dollars`, `volume_fp`, `open_interest_fp`), and the
+parser accepts both.
+
 **Implied probabilities.**
 * Sportsbooks: American odds → raw probability (`+150` → 0.40, `−150` → 0.60).
   The two sides sum to 1 + overround (≈3.6% here). Default vig removal is

@@ -91,8 +91,8 @@
     }
   ],
   "kalshi_selected_markets": 6654,
-  "kalshi_markets_with_prices": 0,
-  "kalshi_games_with_prices": 0,
+  "kalshi_markets_with_prices": 5690,
+  "kalshi_games_with_prices": 1730,
   "accuracy": {
     "sbr": {
       "games": 3158,
@@ -100,8 +100,57 @@
       "brier_close_novig": 0.2149443235596181,
       "total_close_mae": 14.14828897338403,
       "mean_overround": 0.03569079455290332
+    },
+    "kalshi": {
+      "games_all_winner_snapshots": 1377,
+      "logloss_mid_t24h": 0.5915040046130838,
+      "brier_mid_t24h": 0.20387247639796657,
+      "median_bid_ask_t24h": 0.010000000000000009,
+      "coverage_winner_t24h": 1377,
+      "coverage_total_t24h": 425,
+      "total_line_mae_t24h": 14.770763174494196,
+      "logloss_mid_t6h": 0.5850584346473885,
+      "brier_mid_t6h": 0.20115573710965867,
+      "median_bid_ask_t6h": 0.010000000000000009,
+      "coverage_winner_t6h": 1403,
+      "coverage_total_t6h": 1309,
+      "total_line_mae_t6h": 14.550707865258378,
+      "logloss_mid_t1h": 0.5818066960725209,
+      "brier_mid_t1h": 0.19992661583151777,
+      "median_bid_ask_t1h": 0.010000000000000009,
+      "coverage_winner_t1h": 1403,
+      "coverage_total_t1h": 1321,
+      "total_line_mae_t1h": 14.498662145989737,
+      "logloss_mid_close": 0.5813166437881468,
+      "brier_mid_close": 0.1996412854030501,
+      "median_bid_ask_close": 0.010000000000000009,
+      "coverage_winner_close": 1403,
+      "coverage_total_close": 1321,
+      "total_line_mae_close": 14.508145228108798,
+      "logloss_last_trade_close": 0.580420590182247,
+      "games_last_trade_close": 1403
     }
   },
-  "fetch": {},
+  "fetch": {
+    "sbr_files": 3,
+    "kalshi_cutoff": {
+      "market_positions_last_updated_ts": "2026-10-04T00:00:00Z",
+      "market_settled_ts": "2026-10-04T00:00:00Z",
+      "orders_updated_ts": "2026-11-19T00:00:00Z",
+      "trades_created_ts": "2026-10-04T00:00:00Z"
+    },
+    "kalshi_fetch": {
+      "selected": 6654,
+      "cached": 1446,
+      "fetched": 4244,
+      "failed": 1,
+      "remaining": 964,
+      "requests": 4772,
+      "stopped_early": true,
+      "first_failures": [
+        "KXNBATOTAL-25NOV12PORNOP-230: giving up after 5 attempts (HTTP 429) [429] https://api.elections.kalshi.com/trade-api/v2/historical/markets/KXNBATOTAL-25NOV12PORNOP-230/candlesticks?start_ts=1762907400&end_ts=1762995600&period_interval=1"
+      ]
+    }
+  },
   "vig_method": "multiplicative"
 }

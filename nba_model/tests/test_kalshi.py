@@ -160,6 +160,21 @@ def test_snapshot_before_market_existed_is_nan():
     assert math.isnan(s["close"]["last_price"]) and s["close"]["mid"] == pytest.approx(0.51)
 
 
+def _live_schema(c: dict) -> dict:
+    """The same candle as the live endpoint returns it (``*_dollars`` / ``*_fp`` field names)."""
+    def ren(d):
+        return {f"{k}_dollars": v for k, v in d.items()}
+    return {"end_period_ts": c["end_period_ts"], "open_interest_fp": c["open_interest"], "volume_fp": c["volume"],
+            "price": ren(c["price"]), "yes_bid": ren(c["yes_bid"]), "yes_ask": ren(c["yes_ask"])}
+
+
+def test_candles_frame_reads_live_schema():
+    hist = kalshi.candles_frame(_candles())
+    live = kalshi.candles_frame([_live_schema(c) for c in _candles()])
+    pd.testing.assert_frame_equal(hist, live)
+    assert live["yes_bid"].notna().all() and live["volume"].sum() > 0
+
+
 def test_game_prices_inverts_away_market_and_builds_total_line():
     rows = []
     for snap, h in HOURS.items():

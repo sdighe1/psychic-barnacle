@@ -42,7 +42,16 @@ Closing moneyline, spread and total (book consensus as published). The archive e
 ## Kalshi price snapshots
 
 * markets selected for price history: **6654** (1725 winner, 4929 totals strikes)
-* markets with cached prices: **0**; games with a price table row: **0**
+* markets with cached prices: **5690**; games with a price table row: **1730**
+
+| snapshot | winner_games | median_bid_ask | logloss_mid | brier_mid | total_games | total_line_MAE |
+|---|---|---|---|---|---|---|
+| t24h | 1377 | 0.010 | 0.592 | 0.204 | 425 | 14.771 |
+| t6h | 1403 | 0.010 | 0.585 | 0.201 | 1309 | 14.551 |
+| t1h | 1403 | 0.010 | 0.582 | 0.200 | 1321 | 14.499 |
+| close | 1403 | 0.010 | 0.581 | 0.200 | 1321 | 14.508 |
+
+Log loss / Brier use the 1377 final games with a winner mid at every snapshot (home-win probability = mid of the home team's YES book).
 
 ## Sportsbook accuracy (reference)
 

@@ -234,15 +234,28 @@ def _f(x: Any) -> float:
     return parse_price(x) if x is not None else float("nan")
 
 
+def _field(d: dict | None, key: str, suffix: str) -> Any:
+    """``d[key]``, falling back to ``d[key + suffix]``.
+
+    The historical candlestick endpoint names fields ``close`` / ``volume``; the live endpoint names the
+    same values ``close_dollars`` / ``volume_fp``. Both are accepted.
+    """
+    if not d:
+        return None
+    v = d.get(key)
+    return d.get(key + suffix) if v is None else v
+
+
 def candles_frame(candles: list[dict]) -> pd.DataFrame:
-    """Raw candlestick list -> ``end_ts, yes_bid, yes_ask, price_close, volume, open_interest``."""
+    """Raw candlestick list (historical or live schema) -> ``end_ts, yes_bid, yes_ask, price_close, volume,
+    open_interest``."""
     rows = [{
         "end_ts": int(c["end_period_ts"]),
-        "yes_bid": _f((c.get("yes_bid") or {}).get("close")),
-        "yes_ask": _f((c.get("yes_ask") or {}).get("close")),
-        "price_close": _f((c.get("price") or {}).get("close")),
-        "volume": float(c.get("volume") or c.get("volume_fp") or 0.0),
-        "open_interest": float(c.get("open_interest") or c.get("open_interest_fp") or 0.0),
+        "yes_bid": _f(_field(c.get("yes_bid"), "close", "_dollars")),
+        "yes_ask": _f(_field(c.get("yes_ask"), "close", "_dollars")),
+        "price_close": _f(_field(c.get("price"), "close", "_dollars")),
+        "volume": float(_field(c, "volume", "_fp") or 0.0),
+        "open_interest": float(_field(c, "open_interest", "_fp") or 0.0),
     } for c in candles]
     df = pd.DataFrame(rows, columns=["end_ts", "yes_bid", "yes_ask", "price_close", "volume", "open_interest"])
     return df.sort_values("end_ts").reset_index(drop=True)
