@@ -13,8 +13,8 @@ closing lines, and measure closing-line value with **paper trades only**.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Game data: games, team box scores, player minutes, data-quality report | **done** |
-| 2 | Market prices: Kalshi (live + historical), sportsbook closing lines, matcher | next |
-| 3 | Baseline rating model (opponent-adjusted ORtg/DRtg, HCA, margin → win prob) | — |
+| 2 | Market prices: Kalshi (live + historical), sportsbook closing lines, matcher | **done** |
+| 3 | Baseline rating model (opponent-adjusted ORtg/DRtg, HCA, margin → win prob) | next |
 | 4 | Adjustments: rest/back-to-backs, travel, missing players | — |
 | 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | — |
 | 6 | Daily paper-trading log | — |
@@ -23,7 +23,7 @@ closing lines, and measure closing-line value with **paper trades only**.
 
 ```bash
 cd nba_model
-python -m pip install -r requirements-dev.txt     # pandas, numpy, pyarrow, pyyaml, requests, pytest
+python -m pip install -r requirements-dev.txt     # pandas, numpy, pyarrow, pyyaml, requests, scipy, lxml, pytest
 # optional, only for --source nba_api:
 python -m pip install -r requirements-optional.txt
 ```
@@ -38,10 +38,19 @@ python -m src.build --offline  # rebuild purely from data/raw (no network)
 python -m src.build --refresh  # force re-download of all raw files
 python -m src.build --stage ingest|process|report
 python -m src.build --first 2019-20 --last 2026-27   # override the season range
+python -m src.build --stage markets                  # market prices only (Phase 2)
+python -m src.build --stage markets --kalshi-budget-minutes 110   # stop after 110 min; re-run resumes
+python -m src.build --stage markets --skip-kalshi-prices          # refresh market lists only
+python -m src.build --stage markets --offline        # rebuild market tables from cache
 ```
 
-A full rebuild takes ~1 minute on first run (21 files, ~10 MB) and ~2 seconds
-afterwards. Raw downloads are cached in `data/raw/` and are never re-fetched for
+`--stage all` (the default) runs ingest → process → report → markets.
+
+Game data takes ~1 minute on first run (21 files, ~10 MB) and ~2 seconds
+afterwards. The first Kalshi price backfill is ~6,700 requests at ≤1 request/s
+(~2.5 h; run it in chunks with `--kalshi-budget-minutes`); afterwards only new
+games are fetched (a few dozen requests a day). Market tables rebuild from cache
+in ~1 minute. Raw downloads are cached in `data/raw/` and are never re-fetched for
 completed seasons; files for the season in progress are refreshed when older
 than `ingest.open_season_max_age_hours` (12 h).
 
@@ -58,6 +67,9 @@ Run tests with `pytest` (from `nba_model/`).
 | `asof.result_delay_hours` | A game's result is treated as public this many hours after tip-off (4). |
 | `season_flags` | Bubble (2019-20 from 2020-07-30) and limited-fans (2020-21) definitions. |
 | `quality.*` | Thresholds for the data-quality report. |
+| `markets.vig_method` | Sportsbook margin removal: `multiplicative` (default), `power`, `additive`. |
+| `markets.sbr.*` | Odds-archive URL and last covered season (`2022-23`). |
+| `markets.kalshi.*` | API base, request spacing, series, snapshot times (24h/6h/1h/close), totals strike choice, ladder sd, fee parameters. |
 
 ## Data sources
 
@@ -70,6 +82,55 @@ Run tests with `pytest` (from `nba_model/`).
 
 Both sources are normalized to the same schema (`src/ingest/schema.py`), so
 everything downstream is source-agnostic.
+
+### Market prices (Phase 2)
+
+| Source | Used for | Coverage | Notes |
+|---|---|---|---|
+| **Kalshi public market data** — `api.elections.kalshi.com/trade-api/v2` (no auth, GET only) | `KXNBAGAME` winner and `KXNBATOTAL` totals markets: inventory, 1-minute candlesticks (bid/ask/last/volume) | winner: 2024-25 playoffs (from Apr 15 2025), all of 2025-26, 2026-27 to date; totals: from Oct 21 2025 | Kalshi splits data at `GET /historical/cutoff`: markets settled before `market_settled_ts` are served by `/historical/markets…`, newer ones by `/markets` and `/series/{s}/markets/{t}/candlesticks`. We pull inventory from both tiers and fetch candles from the market's tier, falling back to the other one. ≤1 request/s with exponential backoff on 429. |
+| **SportsbookReviewsOnline NBA odds archive** — `sportsbookreviewsonline.com/scoresoddsarchives/nba-odds-{season}/` | closing moneyline, opening/closing spread and total (consensus) | 2020-21 and 2021-22 full; **2022-23 only to Jan 16 2023; nothing later** | Static HTML, robots.txt allows it; one request per season, cached forever. |
+
+**Coverage gap.** No free source here covers sportsbook closing lines from
+mid-Jan 2023 to the start of Kalshi's NBA markets (Apr 2025). Options (each needs
+your approval because it needs an API key or is paid): a Kaggle NBA betting-lines
+dataset (free, Kaggle API key), The Odds API historical odds (paid, key). Without
+them, model-vs-market evaluation uses SBR (2020-21 → Jan 2023) and Kalshi
+(Apr 2025 →).
+
+**Kalshi snapshot method.** For each game we fetch one request per selected
+market: 1-minute candles over `[tip − 24 h − 30 min, tip]`, where tip is the
+scheduled tip-off from the games table. A candle ending at `e` covers
+`(e − 60 s, e]`, and a snapshot at time `t` uses only candles with `e ≤ t`
+(tested by scrambling later candles). Snapshots: `t24h`, `t6h`, `t1h`, `close`
+(= tip-off; `p_home_last_close` is the last trade before tip-off). Selected
+markets: the home team's winner market (YES on home; if absent, the away
+market is inverted) and three totals strikes nearest centre −3/0/+3 points of
+the ladder *as first listed* (later-added strikes are ignored, so the choice
+never uses later information).
+
+**Implied probabilities.**
+* Sportsbooks: American odds → raw probability (`+150` → 0.40, `−150` → 0.60).
+  The two sides sum to 1 + overround (≈3.6% here). Default vig removal is
+  **multiplicative**: `p_i / (p_home + p_away)`. `power` (find `k` with
+  `p_home^k + p_away^k = 1`, which shifts more margin onto the longshot) and
+  `additive` are implemented for comparison (`src/ingest/odds.py`).
+* Kalshi: prices are probabilities already (contract pays $1). Implied
+  probability = mid of best YES bid/ask; there's no vig, but **buying** YES costs
+  the ask and buying NO costs `1 − bid`, plus fees.
+* Totals: P(over k) at several strikes → line via `k + sd·Φ⁻¹(p)` (normal, sd 18),
+  weighted by `p(1−p)`.
+
+**Kalshi fees** (used by the Phase 5 backtest): NBA series use fee type
+`quadratic_with_maker_fees`: taker fee = `0.07 × contracts × P × (1 − P)` rounded
+up to the cent; makers pay 0.25× that. The 0.07 coefficient is from Kalshi's
+published fee schedule, which could not be fetched from this environment, so it
+is a config value (`markets.kalshi.fees`) to **verify before trusting P&L**.
+
+**Matcher** (`src/ingest/match.py`). Rows carry an ET date + home/away tricodes
+and are matched to `games` exactly, then with home/away swapped, then ±1 day.
+Unmatched rows go to `reports/market_unmatched.csv` with a reason
+(`non_nba_team`, `before_season_start` = preseason, `void_market` =
+postponed, `outside_range`, `no_game_found`, `duplicate_of_game`).
 
 ## Processed tables (`data/processed/*.parquet`)
 
@@ -100,6 +161,22 @@ flags, venue).
 `minutes`, box stats, `plus_minus`, `starter`, `did_not_play`, `dnp_reason`
 (e.g. "RIGHT ANKLE SPRAIN", "REST", "COACH'S DECISION"), `played`,
 `stats_available`, plus game context.
+
+**Market tables** (Phase 2):
+
+* **`market_lines`** — SBR, one row per matched game: `game_id`, `match_type`,
+  `ml_home/ml_away`, `spread_open_home/spread_close_home` (negative = home
+  favoured), `total_open/total_close`, `p_home_raw/p_away_raw`, `overround`,
+  `p_home_novig/p_away_novig`, `score_agrees`, `ml_spread_conflict`.
+* **`kalshi_markets`** — every winner/totals market seen: ticker, event, tier,
+  `yes_team` / `strike`, created/open/close times, status, result, `void`,
+  lifetime volume, `game_id` + `match_type`.
+* **`kalshi_snapshots`** — long: selected market × snapshot with `target_utc`,
+  `obs_utc` (candle used), `yes_bid`, `yes_ask`, `mid`, `last_price`,
+  `last_trade_utc`, `open_interest`, `volume_24h_pre_tip`.
+* **`kalshi_game_prices`** — wide, one row per game: `p_home_mid_{s}`,
+  `home_bid_{s}`, `home_ask_{s}`, `p_home_last_{s}`, `winner_age_min_{s}`,
+  `total_line_{s}`, `total_strikes_{s}` for s in t24h/t6h/t1h/close, and 24 h volumes.
 
 **`dropped`** — games excluded during ingest, with reason (preseason, All-Star /
 Rising Stars, postponed placeholders — the replayed game has its own id —
@@ -138,6 +215,14 @@ Known source quirk: ESPN lists one 2020-21 Raptors "home" game in Toronto (they
 played that season in Tampa); it is classified `neutral` and listed in the
 report for review.
 
+## Market data report
+
+`reports/market_data.md` (+ `.json`) and `reports/market_unmatched.csv` are
+regenerated by the markets stage: match rates per source × season, unmatched
+reasons, SBR coverage and score agreement, Kalshi snapshot coverage, bid/ask
+widths, and how accurate the market prices themselves are (log loss / Brier of
+the home-win probability, MAE of the total line).
+
 ## Project layout
 
 ```
@@ -145,10 +230,11 @@ nba_model/
   config.yaml
   data/raw/            untouched downloads + manifest.jsonl (sha256, url, time)  [git-ignored]
   data/processed/      parquet tables + _build.json                              [git-ignored]
-  reports/             data-quality report (committed)
+  reports/             data-quality + market-data reports (committed)
   src/build.py         one-command rebuild
   src/core/            config, seasons, teams, polite HTTP, raw cache, as-of view, leak checker
-  src/ingest/          schema, sdv (ESPN mirror), nba_stats (nba_api), tables, quality
+  src/ingest/          schema, sdv (ESPN mirror), nba_stats (nba_api), tables, quality,
+                       odds (conversions, vig, fees), match, sbr, kalshi, markets (stage)
   src/features/        (phase 3-4)
   src/model/           (phase 3)
   src/backtest/        (phase 5)

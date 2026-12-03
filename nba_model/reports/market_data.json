@@ -1,0 +1,107 @@
+{
+  "match_summary": [
+    {
+      "source": "sbr",
+      "season": "2020-21",
+      "rows": 1171,
+      "matched": 1171,
+      "void": 0,
+      "unmatched": 0,
+      "match_rate": 1.0
+    },
+    {
+      "source": "sbr",
+      "season": "2021-22",
+      "rows": 1323,
+      "matched": 1323,
+      "void": 0,
+      "unmatched": 0,
+      "match_rate": 1.0
+    },
+    {
+      "source": "sbr",
+      "season": "2022-23",
+      "rows": 664,
+      "matched": 664,
+      "void": 0,
+      "unmatched": 0,
+      "match_rate": 1.0
+    },
+    {
+      "source": "kalshi:KXNBAGAME",
+      "season": "2024-25",
+      "rows": 86,
+      "matched": 86,
+      "void": 0,
+      "unmatched": 0,
+      "match_rate": 1.0
+    },
+    {
+      "source": "kalshi:KXNBAGAME",
+      "season": "2025-26",
+      "rows": 1363,
+      "matched": 1317,
+      "void": 3,
+      "unmatched": 43,
+      "match_rate": 0.9683823529411765
+    },
+    {
+      "source": "kalshi:KXNBAGAME",
+      "season": "2026-27",
+      "rows": 407,
+      "matched": 340,
+      "void": 0,
+      "unmatched": 67,
+      "match_rate": 0.8353808353808354
+    },
+    {
+      "source": "kalshi:KXNBATOTAL",
+      "season": "2025-26",
+      "rows": 1324,
+      "matched": 1321,
+      "void": 3,
+      "unmatched": 0,
+      "match_rate": 1.0
+    },
+    {
+      "source": "kalshi:KXNBATOTAL",
+      "season": "2026-27",
+      "rows": 396,
+      "matched": 329,
+      "void": 0,
+      "unmatched": 67,
+      "match_rate": 0.8308080808080808
+    }
+  ],
+  "unmatched_reasons": [
+    {
+      "source": "kalshi",
+      "reason": "before_season_start",
+      "rows": 174
+    },
+    {
+      "source": "kalshi",
+      "reason": "non_nba_team",
+      "rows": 3
+    },
+    {
+      "source": "kalshi",
+      "reason": "void_market",
+      "rows": 6
+    }
+  ],
+  "kalshi_selected_markets": 6654,
+  "kalshi_markets_with_prices": 0,
+  "kalshi_games_with_prices": 0,
+  "accuracy": {
+    "sbr": {
+      "games": 3158,
+      "logloss_close_novig": 0.618486758219367,
+      "brier_close_novig": 0.2149443235596181,
+      "total_close_mae": 14.14828897338403,
+      "mean_overround": 0.03569079455290332
+    }
+  },
+  "fetch": {},
+  "vig_method": "multiplicative"
+}

@@ -68,3 +68,44 @@ quality:
   score_bounds: [70, 175]        # per-team points outside this are flagged
   pace_bounds: [85.0, 120.0]     # possessions per 48 min outside this are flagged
   team_minutes_tolerance: 5      # |sum(player min) - 5*game min| above this is flagged
+
+# ---------------------------------------------------------------------------
+# Phase 2: market prices (read-only; public endpoints, no API keys)
+# ---------------------------------------------------------------------------
+markets:
+  # Sportsbook vig removal: multiplicative (default) | power | additive
+  vig_method: multiplicative
+  match_max_day_shift: 1        # matcher tolerance for listing-date differences
+
+  sbr:   # SportsbookReviewsOnline odds archive (HTML table per season)
+    url_template: "https://www.sportsbookreviewsonline.com/scoresoddsarchives/nba-odds-{season}/"
+    last_season: "2022-23"      # archive stops on 2023-01-16 (checked Dec 2026)
+
+  kalshi:
+    base_url: "https://api.elections.kalshi.com/trade-api/v2"
+    min_interval_seconds: 1.0   # public reads share a per-IP budget; ~1 req/s avoids most 429s
+    series:
+      winner: KXNBAGAME
+      total: KXNBATOTAL
+    inventory_max_age_hours: 6  # market lists / historical cutoff are re-pulled when older
+    snapshots_hours_before:     # quote snapshots relative to scheduled tip-off
+      t24h: 24
+      t6h: 6
+      t1h: 1
+      close: 0                  # last quote / last trade before tip-off
+    window_pad_minutes: 30      # candle window = [tip - 24h - pad, tip], 1-minute candles
+    settle_delay_minutes: 5     # fetch only once tip-off + this has passed
+    max_consecutive_failures: 20
+    totals:
+      strikes_per_game: 3
+      strike_offset_points: 3   # strikes near centre-3, centre, centre+3 of the initial ladder
+      initial_batch_minutes: 15
+      line_sd: 18.0             # sd of game totals used to turn the ladder into a line
+    fees:
+      # Kalshi fee = coef * C * P * (1-P), rounded up; series fee_type
+      # quadratic_with_maker_fees (makers pay maker_multiplier x). The coefficient
+      # is from Kalshi's published schedule (PDF not reachable from this
+      # environment) - VERIFY before relying on backtest P&L.
+      taker_coef: 0.07
+      maker_multiplier: 0.25
+      rounding: cent            # cent (conservative) | micro | none

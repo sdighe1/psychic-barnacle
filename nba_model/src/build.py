@@ -7,6 +7,7 @@ Usage (from the ``nba_model/`` directory)::
     python -m src.build --refresh       # force re-download of raw files
     python -m src.build --stage process # just raw -> processed (+ report)
     python -m src.build --source nba_api  # use stats.nba.com (residential IP needed)
+    python -m src.build --stage markets --kalshi-budget-minutes 110   # market data (resumable)
 """
 
 from __future__ import annotations
@@ -23,11 +24,11 @@ from .core.config import Config, load_config
 from .core.http import PoliteSession
 from .core.rawstore import RawStore
 from .core.seasons import Season, season_range
-from .ingest import nba_stats, quality, sdv, tables
+from .ingest import markets, nba_stats, quality, sdv, tables
 from .ingest.schema import SourceTables
 
 log = logging.getLogger("nba_model.build")
-STAGES = ("ingest", "process", "report")
+STAGES = ("ingest", "process", "report", "markets")
 
 
 def _seasons(cfg: Config, first: str | None, last: str | None) -> list[Season]:
@@ -103,6 +104,22 @@ def report(cfg: Config, source: str, pt: tables.ProcessedTables | None = None) -
     return paths["md"]
 
 
+def market_stage(cfg: Config, seasons: list[Season], offline: bool, refresh: bool,
+                 budget_minutes: float | None, skip_prices: bool) -> Path:
+    """Market prices: download (cached, resumable) -> match -> tables -> report."""
+    games = tables.read_tables(cfg.path("processed"))["games"]
+    fetch: dict = {}
+    if not offline:
+        fetch = markets.download(cfg, seasons, games, refresh=refresh, budget_minutes=budget_minutes,
+                                 skip_kalshi_prices=skip_prices)
+    mt = markets.build(cfg, seasons, games)
+    counts = markets.write(mt, cfg.path("processed"))
+    log.info("market tables written: %s", counts)
+    paths = markets.write_report(mt, games, cfg.path("reports"), cfg, fetch)
+    log.info("market report: %s", paths["md"])
+    return paths["md"]
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -113,6 +130,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--last", default=None, help="last season, e.g. 2026-27 (overrides config)")
     ap.add_argument("--offline", action="store_true", help="never touch the network")
     ap.add_argument("--refresh", action="store_true", help="force re-download of raw files")
+    ap.add_argument("--kalshi-budget-minutes", type=float, default=None,
+                    help="stop Kalshi price downloads after this many minutes (re-run to resume)")
+    ap.add_argument("--skip-kalshi-prices", action="store_true",
+                    help="refresh market lists only; build tables from already-cached prices")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
@@ -130,6 +151,9 @@ def main(argv: list[str] | None = None) -> int:
         pt = process(cfg, seasons, source)
     if args.stage in ("all", "process", "report"):
         report(cfg, source, pt)
+    if args.stage in ("all", "markets"):
+        market_stage(cfg, seasons, args.offline, args.refresh, args.kalshi_budget_minutes,
+                     args.skip_kalshi_prices)
     return 0
 
 
