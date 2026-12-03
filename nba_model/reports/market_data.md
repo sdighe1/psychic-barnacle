@@ -11,6 +11,12 @@ Kalshi rows are *events* (one per game per series); void = postponed/cancelled (
 | sbr | 2020-21 | 1171 | 1171 | 0 | 0 | 1.000 |
 | sbr | 2021-22 | 1323 | 1323 | 0 | 0 | 1.000 |
 | sbr | 2022-23 | 664 | 664 | 0 | 0 | 1.000 |
+| kaggle | 2020-21 | 1171 | 1171 | 0 | 0 | 1.000 |
+| kaggle | 2021-22 | 1323 | 1323 | 0 | 0 | 1.000 |
+| kaggle | 2022-23 | 1320 | 1320 | 0 | 0 | 1.000 |
+| kaggle | 2023-24 | 1319 | 1319 | 0 | 0 | 1.000 |
+| kaggle | 2024-25 | 1321 | 1321 | 0 | 0 | 1.000 |
+| kaggle | 2025-26 | 1322 | 1322 | 0 | 0 | 1.000 |
 | kalshi:KXNBAGAME | 2024-25 | 86 | 86 | 0 | 0 | 1.000 |
 | kalshi:KXNBAGAME | 2025-26 | 1363 | 1317 | 3 | 43 | 0.968 |
 | kalshi:KXNBAGAME | 2026-27 | 407 | 340 | 0 | 67 | 0.835 |
@@ -27,17 +33,25 @@ Kalshi rows are *events* (one per game per series); void = postponed/cancelled (
 
 Reasons: `non_nba_team` (exhibitions vs. non-NBA clubs), `before_season_start` (preseason), `outside_range` (outside the games table's dates), `void_market`, `no_game_found`.
 
-## Sportsbook closing lines (SportsbookReviewsOnline)
+## Sportsbook closing lines
 
-Closing moneyline, spread and total (book consensus as published). The archive ends on **2023-01-16**; later seasons are not available from this source.
+Closing moneyline (when published), spread and total, one row per game. SportsbookReviewsOnline (`sbr`) up to **2023-01-16**, where its archive ends; after that the Kaggle dataset: `espn` era (Jan 17, 2023 to Jun 2025) and `sbr_median` era (from Oct 21, 2025), which have **spread and total but no moneyline**.
 
-| season | games | first | last | score_agrees | ml_missing | total_missing | overround | ml_spread_conflicts |
-|---|---|---|---|---|---|---|---|---|
-| 2020-21 | 1171 | 2020-12-22 | 2021-07-20 | 1.000 | 0 | 0 | 0.036 | 1 |
-| 2021-22 | 1323 | 2021-10-19 | 2022-06-16 | 1.000 | 0 | 0 | 0.036 | 0 |
-| 2022-23 | 664 | 2022-10-18 | 2023-01-16 | 1.000 | 0 | 2 | 0.035 | 0 |
+| source | era | season | games | first | last | score_agrees | moneyline | spread_missing | total_missing | overround | ml_spread_conflicts |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| sbr | sbr | 2020-21 | 1171 | 2020-12-22 | 2021-07-20 | 1.000 | 1171 | 0 | 0 | 0.036 | 1 |
+| sbr | sbr | 2021-22 | 1323 | 2021-10-19 | 2022-06-16 | 1.000 | 1323 | 2 | 0 | 0.036 | 0 |
+| sbr | sbr | 2022-23 | 664 | 2022-10-18 | 2023-01-16 | 1.000 | 664 | 2 | 2 | 0.035 | 0 |
+| kaggle | espn | 2022-23 | 656 | 2023-01-17 | 2023-06-12 | 1.000 | 0 | 0 | 0 |  | 0 |
+| kaggle | espn | 2023-24 | 1319 | 2023-10-24 | 2024-06-17 | 1.000 | 0 | 0 | 0 |  | 0 |
+| kaggle | espn | 2024-25 | 1321 | 2024-10-22 | 2025-06-22 | 1.000 | 0 | 0 | 0 |  | 0 |
+| kaggle | sbr_median | 2025-26 | 1322 | 2025-10-21 | 2026-06-13 | 0.998 | 0 | 0 | 0 |  | 0 |
 
 `score_agrees` = final score in the odds file equals the games table. `ml_spread_conflicts` = |spread| >= 2.5 but the moneyline favours the other team (data errors in the source; kept, flagged).
+
+Kaggle vs our SBR download on the 3158 games both cover: identical spread_close_home 100.0%, total_close 100.0%, ml_home 100.0%, ml_away 100.0% (so Kaggle's SBR-era values are SBR's closing lines; the SBR rows are kept).
+
+Spread -> win probability: `p_home = Phi(-spread_home / sigma)`, **sigma = 11.55** pts, fitted to the no-vig moneyline probability on 19807 games with both (Kaggle, 2007-08 to Jan 2023; prices only, no results); RMSE vs the moneyline probability 0.0205.
 
 ## Kalshi price snapshots
 
@@ -55,11 +69,31 @@ Log loss / Brier use the 1685 final games with a winner mid at every snapshot (h
 
 ## Sportsbook accuracy (reference)
 
-* 3158 games: no-vig closing moneyline log loss **0.6185**, Brier 0.2149; mean overround 3.569%; closing total MAE 14.15 pts.
+Final games. `logloss_novig` uses the no-vig moneyline (only where there is one); `logloss_spread` uses the spread-implied probability; `brier_book` uses the best available (moneyline, else spread). MAEs are against the final margin / total.
+
+| source | era | games | first | last | moneyline_games | logloss_novig | logloss_spread | brier_book | spread_mae | total_mae | mean_overround |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| sbr | sbr | 3158 | 2020-12-22 | 2023-01-16 | 3158 | 0.618 | 0.618 | 0.215 | 10.527 | 14.148 | 0.036 |
+| kaggle | espn | 3296 | 2023-01-17 | 2025-06-22 | 0 |  | 0.591 | 0.203 | 10.485 | 14.255 |  |
+| kaggle | sbr_median | 1322 | 2025-10-21 | 2026-06-13 | 0 |  | 0.578 | 0.198 | 10.962 | 14.495 |  |
+
+
+## Kalshi vs sportsbook (same games)
+
+1377 final games with a sportsbook line (espn, sbr_median; spread_normal: 1377) and a Kalshi mid at every snapshot. Sportsbook log loss **0.5836**. The snapshot where the two prices are closest hints at when the sportsbook line was taken.
+
+| snapshot | logloss_kalshi | mean_abs_diff_vs_book |
+|---|---|---|
+| t24h | 0.5915 | 0.0456 |
+| t6h | 0.5851 | 0.0326 |
+| t1h | 0.5818 | 0.0265 |
+| close | 0.5813 | 0.0245 |
+
 
 ## Methods
 
 * Sportsbook vig removed with the **multiplicative** method (p_i / (p_home + p_away)); `power` and `additive` are available (`src/ingest/odds.py`).
+* Where a sportsbook line has no moneyline (Kaggle `espn` / `sbr_median` eras), the win probability is `Phi(-spread_home / sigma)` with sigma fitted as above (`src/ingest/kaggle_lines.py`).
 * Kalshi implied probability = mid of best YES bid/ask; buying YES costs the ask, buying NO costs 1 - bid.
 * Snapshot quotes use only 1-minute candles that **end at or before** the snapshot time; close = scheduled tip-off from the games table.
 * Total line = normal-ladder estimate (sd 18.0 pts) from 3 strikes around the centre of the initial ladder.

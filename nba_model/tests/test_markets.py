@@ -8,13 +8,15 @@ from datetime import date
 
 import pandas as pd
 import pytest
+from scipy.stats import norm
 
 from src.core.rawstore import RawStore
 from src.core.seasons import Season
-from src.ingest import kalshi, markets, sbr
+from src.ingest import kaggle_lines, kalshi, markets, sbr
 
 from test_kalshi import HOURS, candle, mkt  # noqa: E402  (tests dir is on sys.path under pytest)
 from test_sbr import ROWS, page  # noqa: E402
+from test_kaggle_lines import fit_rows, row, zip_bytes  # noqa: E402
 
 TIP = pd.Timestamp("2026-01-21 03:00", tz="UTC")
 
@@ -25,6 +27,8 @@ def _games() -> pd.DataFrame:
         ("s1", date(2022, 10, 18), "BOS", "PHI", 126, 117, "2022-23"),
         ("s2", date(2022, 12, 31), "LAL", "GSW", 105, 100, "2022-23"),
         ("s3", date(2023, 1, 5), "SAS", "NYK", 100, 80, "2022-23"),
+        # after the SBR archive ends: Kaggle (ESPN era)
+        ("s4", date(2023, 2, 1), "UTA", "GSW", 110, 120, "2022-23"),
         # Kalshi game (2025-26) + the regular-season opener used for 'before_season_start'
         ("k0", date(2025, 10, 21), "OKC", "HOU", 125, 124, "2025-26"),
         ("k1", date(2026, 1, 20), "SAC", "MIA", 110, 120, "2025-26"),
@@ -45,6 +49,11 @@ def seeded(cfg):
     cfg.data["seasons"] = {"first": "2022-23", "last": "2025-26"}
     store = RawStore(cfg.path("raw"))
     store.write(sbr.SOURCE, sbr.raw_name(Season.parse("2022-23")), "test://sbr", page(ROWS).encode())
+    kag = [row("2022-10-18", "phi", "bos", 117, 126, "home", 6.5, 216.0, 135, -155),   # = SBR game s1
+           row("2023-02-01", "gs", "utah", 120, 110, "away", 3.5, 230.5),             # ESPN era
+           row("2026-01-20", "mia", "sac", 120, 110, "away", 3.0, 231.5),             # SBR-median era, Kalshi game
+           *fit_rows()]                                                                # 2009-10: sigma fit only
+    store.write(kaggle_lines.SOURCE, kaggle_lines.raw_name(cfg["markets"]["kaggle"]), "test://kaggle", zip_bytes(kag))
 
     def inv(series, tier, ms):
         store.write("kalshi", f"inventory/{series}_{tier}.json.gz", "test://inv",
@@ -82,9 +91,20 @@ def test_market_stage_offline(seeded):
     games = _games()
     mt = markets.build(cfg, [Season.parse("2022-23"), Season.parse("2025-26")], games,
                        now=pd.Timestamp("2026-02-01", tz="UTC"))
-    # SBR: 3/3 matched, scores agree, swapped orientation handled
-    assert len(mt.sbr_lines) == 3 and mt.sbr_lines["score_agrees"].all()
-    assert set(mt.sbr_lines["game_id"]) == {"s1", "s2", "s3"}
+    # sportsbook lines: SBR 3/3 (swapped orientation handled) + Kaggle for the 2 games SBR lacks
+    b = mt.book_lines
+    assert b.groupby("source").size().to_dict() == {"kaggle": 2, "sbr": 3} and b["score_agrees"].all()
+    assert set(b.loc[b["source"] == "sbr", "game_id"]) == {"s1", "s2", "s3"}
+    assert (b.loc[b["source"] == "sbr", "p_home_book_method"] == "moneyline_novig").all()
+    kag = b[b["source"] == "kaggle"].set_index("game_id")
+    assert kag.loc["s4", "era"] == "espn" and kag.loc["k1", "era"] == "sbr_median"
+    assert (kag["p_home_book_method"] == "spread_normal").all()
+    assert kag.loc["k1", "spread_close_home"] == 3.0
+    assert kag.loc["k1", "p_home_book"] == pytest.approx(norm.cdf(-3.0 / mt.book_fit["sigma"]))
+    assert mt.book_fit["n"] == 61 and mt.kaggle_overlap["games"] == 1
+    assert mt.kaggle_overlap["spread_close_home_agree"] == 1.0 and mt.kaggle_overlap["ml_home_agree"] == 1.0
+    ms = mt.match_summary.set_index(["source", "season"])
+    assert ms.loc[("kaggle", "2022-23"), "matched"] == 2 and ms.loc[("kaggle", "2025-26"), "matched"] == 1
     # Kalshi: winner + totals events both match game k1
     k = mt.kalshi_markets
     assert set(k.loc[k["game_id"].notna(), "event_ticker"]) == {"KXNBAGAME-26JAN20MIASAC", "KXNBATOTAL-26JAN20MIASAC"}
@@ -105,11 +125,13 @@ def test_market_stage_offline(seeded):
     assert counts["kalshi_snapshots"] == 4 * len(HOURS)
     paths = markets.write_report(mt, games, cfg.path("reports"), cfg)
     md = paths["md"].read_text()
-    assert "Match rates" in md and "kalshi:KXNBAGAME" in md
+    assert "Match rates" in md and "kalshi:KXNBAGAME" in md and "Kalshi vs sportsbook" in md
     um = pd.read_csv(paths["csv"])
     assert set(um["reason"]) == {"non_nba_team", "before_season_start", "void_market"}
     rep = json.loads(paths["json"].read_text())
-    assert rep["accuracy"]["sbr"]["games"] == 3 and rep["kalshi_games_with_prices"] == 1
+    eras = {(e["source"], e["era"]): e["games"] for e in rep["accuracy"]["book"]["by_era"]}
+    assert eras == {("sbr", "sbr"): 3, ("kaggle", "espn"): 1, ("kaggle", "sbr_median"): 1}
+    assert rep["accuracy"]["kalshi_vs_book"]["games"] == 1 and rep["kalshi_games_with_prices"] == 1
     # rebuilding from the same raw files is deterministic
     mt2 = markets.build(cfg, [Season.parse("2022-23"), Season.parse("2025-26")], games,
                         now=pd.Timestamp("2026-02-01", tz="UTC"))

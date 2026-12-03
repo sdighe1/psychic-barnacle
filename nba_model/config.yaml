@@ -81,6 +81,18 @@ markets:
     url_template: "https://www.sportsbookreviewsonline.com/scoresoddsarchives/nba-odds-{season}/"
     last_season: "2022-23"      # archive stops on 2023-01-16 (checked Dec 2026)
 
+  kaggle:   # "NBA Betting Data" (cviaxmiwnptr, CC0): closing spread/total after SBR ends
+    enabled: true
+    api_base: "https://www.kaggle.com/api/v1"
+    dataset: "cviaxmiwnptr/nba-betting-data-october-2007-to-june-2024"
+    version: 4                  # pinned: the cached zip never changes; bump to get newer games
+    csv_member: null            # null = the zip's only CSV (v4: nba_2008-2026.csv)
+    era_starts:                 # source of the lines, from the dataset description
+      espn: "2023-01-17"        # ESPN game pages: spread + total, no moneyline
+      sbr_median: "2025-10-21"  # median of sportsbookreview.com books: spread + total
+    # Win probability from the spread where there is no moneyline: Phi(-spread_home / sigma),
+    # sigma fitted to no-vig moneylines on games with both (market prices only, no results).
+
   kalshi:
     base_url: "https://api.elections.kalshi.com/trade-api/v2"
     min_interval_seconds: 1.0   # public reads share a per-IP budget; ~1 req/s avoids most 429s

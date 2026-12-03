@@ -28,6 +28,60 @@
       "match_rate": 1.0
     },
     {
+      "source": "kaggle",
+      "season": "2020-21",
+      "rows": 1171,
+      "matched": 1171,
+      "void": 0,
+      "unmatched": 0,
+      "match_rate": 1.0
+    },
+    {
+      "source": "kaggle",
+      "season": "2021-22",
+      "rows": 1323,
+      "matched": 1323,
+      "void": 0,
+      "unmatched": 0,
+      "match_rate": 1.0
+    },
+    {
+      "source": "kaggle",
+      "season": "2022-23",
+      "rows": 1320,
+      "matched": 1320,
+      "void": 0,
+      "unmatched": 0,
+      "match_rate": 1.0
+    },
+    {
+      "source": "kaggle",
+      "season": "2023-24",
+      "rows": 1319,
+      "matched": 1319,
+      "void": 0,
+      "unmatched": 0,
+      "match_rate": 1.0
+    },
+    {
+      "source": "kaggle",
+      "season": "2024-25",
+      "rows": 1321,
+      "matched": 1321,
+      "void": 0,
+      "unmatched": 0,
+      "match_rate": 1.0
+    },
+    {
+      "source": "kaggle",
+      "season": "2025-26",
+      "rows": 1322,
+      "matched": 1322,
+      "void": 0,
+      "unmatched": 0,
+      "match_rate": 1.0
+    },
+    {
       "source": "kalshi:KXNBAGAME",
       "season": "2024-25",
       "rows": 86,
@@ -94,12 +148,63 @@
   "kalshi_markets_with_prices": 6654,
   "kalshi_games_with_prices": 1730,
   "accuracy": {
-    "sbr": {
-      "games": 3158,
-      "logloss_close_novig": 0.618486758219367,
-      "brier_close_novig": 0.2149443235596181,
-      "total_close_mae": 14.14828897338403,
-      "mean_overround": 0.03569079455290332
+    "book": {
+      "by_era": [
+        {
+          "source": "sbr",
+          "era": "sbr",
+          "games": 3158,
+          "first": "2020-12-22",
+          "last": "2023-01-16",
+          "moneyline_games": 3158,
+          "logloss_novig": 0.618486758219367,
+          "logloss_spread": 0.6180851771691697,
+          "brier_book": 0.2149443235596181,
+          "spread_mae": 10.526791376030438,
+          "total_mae": 14.14828897338403,
+          "mean_overround": 0.03569079455290332
+        },
+        {
+          "source": "kaggle",
+          "era": "espn",
+          "games": 3296,
+          "first": "2023-01-17",
+          "last": "2025-06-22",
+          "moneyline_games": 0,
+          "logloss_novig": null,
+          "logloss_spread": 0.590651095089849,
+          "brier_book": 0.2027678404218634,
+          "spread_mae": 10.484678398058252,
+          "total_mae": 14.255461165048544,
+          "mean_overround": null
+        },
+        {
+          "source": "kaggle",
+          "era": "sbr_median",
+          "games": 1322,
+          "first": "2025-10-21",
+          "last": "2026-06-13",
+          "moneyline_games": 0,
+          "logloss_novig": null,
+          "logloss_spread": 0.5777224879854304,
+          "brier_book": 0.1979451956923786,
+          "spread_mae": 10.961800302571861,
+          "total_mae": 14.494704992435704,
+          "mean_overround": null
+        }
+      ],
+      "spread_fit": {
+        "sigma": 11.546737072734997,
+        "n": 19807,
+        "rmse": 0.020466094604433528
+      },
+      "kaggle_vs_sbr": {
+        "games": 3158,
+        "spread_close_home_agree": 1.0,
+        "total_close_agree": 1.0,
+        "ml_home_agree": 1.0,
+        "ml_away_agree": 1.0
+      }
     },
     "kalshi": {
       "games_all_winner_snapshots": 1685,
@@ -129,8 +234,37 @@
       "total_line_mae_close": 14.467301667508446,
       "logloss_last_trade_close": 0.5824974237116928,
       "games_last_trade_close": 1714
+    },
+    "kalshi_vs_book": {
+      "games": 1377,
+      "eras": [
+        "espn",
+        "sbr_median"
+      ],
+      "book_methods": {
+        "spread_normal": 1377
+      },
+      "logloss_book": 0.5835847036131636,
+      "logloss_kalshi_t24h": 0.5915040046130838,
+      "mean_abs_diff_t24h": 0.04560153158243998,
+      "logloss_kalshi_t6h": 0.5850584346473885,
+      "mean_abs_diff_t6h": 0.032619438958234576,
+      "logloss_kalshi_t1h": 0.5818066960725209,
+      "mean_abs_diff_t1h": 0.026507390357075805,
+      "logloss_kalshi_close": 0.5813166437881468,
+      "mean_abs_diff_close": 0.024498820161583158
     }
   },
-  "fetch": {},
+  "fetch": {
+    "sbr_files": 3,
+    "kaggle_file": "cviaxmiwnptr__nba-betting-data-october-2007-to-june-2024_v4.zip",
+    "kalshi_cutoff": {
+      "market_positions_last_updated_ts": "2026-10-04T00:00:00Z",
+      "market_settled_ts": "2026-10-04T00:00:00Z",
+      "orders_updated_ts": "2026-11-19T00:00:00Z",
+      "trades_created_ts": "2026-10-04T00:00:00Z"
+    },
+    "kalshi_selected": 6654
+  },
   "vig_method": "multiplicative"
 }

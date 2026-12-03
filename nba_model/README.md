@@ -13,8 +13,8 @@ closing lines, and measure closing-line value with **paper trades only**.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Game data: games, team box scores, player minutes, data-quality report | **done** |
-| 2 | Market prices: Kalshi (live + historical), sportsbook closing lines, matcher | **done** |
-| 3 | Baseline rating model (opponent-adjusted ORtg/DRtg, HCA, margin → win prob) | next |
+| 2 | Market prices: Kalshi (live + historical), sportsbook closing lines (SBR + Kaggle), matcher | **done** |
+| 3 | Baseline rating model (opponent-adjusted ORtg/DRtg, HCA, margin → win prob) | in progress |
 | 4 | Adjustments: rest/back-to-backs, travel, missing players | — |
 | 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | — |
 | 6 | Daily paper-trading log | — |
@@ -69,6 +69,7 @@ Run tests with `pytest` (from `nba_model/`).
 | `quality.*` | Thresholds for the data-quality report. |
 | `markets.vig_method` | Sportsbook margin removal: `multiplicative` (default), `power`, `additive`. |
 | `markets.sbr.*` | Odds-archive URL and last covered season (`2022-23`). |
+| `markets.kaggle.*` | Kaggle dataset ref, **pinned version** (4), CSV member, era start dates; `enabled: false` turns the source off. |
 | `markets.kalshi.*` | API base, request spacing, series, snapshot times (24h/6h/1h/close), totals strike choice, ladder sd, fee parameters. |
 
 ## Data sources
@@ -89,13 +90,25 @@ everything downstream is source-agnostic.
 |---|---|---|---|
 | **Kalshi public market data** — `api.elections.kalshi.com/trade-api/v2` (no auth, GET only) | `KXNBAGAME` winner and `KXNBATOTAL` totals markets: inventory, 1-minute candlesticks (bid/ask/last/volume) | winner: 2024-25 playoffs (from Apr 15 2025), all of 2025-26, 2026-27 to date; totals: from Oct 21 2025 | Kalshi splits data at `GET /historical/cutoff`: markets settled before `market_settled_ts` are served by `/historical/markets…`, newer ones by `/markets` and `/series/{s}/markets/{t}/candlesticks`. We pull inventory from both tiers and fetch candles from the market's tier, falling back to the other one. ≤1 request/s with exponential backoff on 429. |
 | **SportsbookReviewsOnline NBA odds archive** — `sportsbookreviewsonline.com/scoresoddsarchives/nba-odds-{season}/` | closing moneyline, opening/closing spread and total (consensus) | 2020-21 and 2021-22 full; **2022-23 only to Jan 16 2023; nothing later** | Static HTML, robots.txt allows it; one request per season, cached forever. |
+| **Kaggle "NBA Betting Data"** by `cviaxmiwnptr` — [dataset page](https://www.kaggle.com/datasets/cviaxmiwnptr/nba-betting-data-october-2007-to-june-2024), CC0 | closing spread and total (+ moneyline before 2023) for the games after SBR ends | `espn` era Jan 17 2023 → Jun 22 2025; `sbr_median` era Oct 21 2025 → Jun 13 2026 (version 4); **no moneylines after Jan 2023** | Kaggle API, one zip download of a pinned version, cached forever. Needs a Kaggle API key (see below). |
 
-**Coverage gap.** No free source here covers sportsbook closing lines from
-mid-Jan 2023 to the start of Kalshi's NBA markets (Apr 2025). Options (each needs
-your approval because it needs an API key or is paid): a Kaggle NBA betting-lines
-dataset (free, Kaggle API key), The Odds API historical odds (paid, key). Without
-them, model-vs-market evaluation uses SBR (2020-21 → Jan 2023) and Kalshi
-(Apr 2025 →).
+**Filling the 2023–2025 gap: Kaggle.** SBR's archive stops on Jan 16, 2023, so
+the games after that come from the Kaggle dataset (`src/ingest/kaggle_lines.py`).
+On the 3,158 games both sources cover, Kaggle's spread, total and moneylines are
+identical to our SBR download, so Kaggle's SBR-era rows are SBR's closing lines.
+We keep our own SBR rows there and use Kaggle only for games SBR lacks. The
+dataset says its later lines come from ESPN game pages (Jan 2023 → Jun 2025) and
+from the median of the books on sportsbookreview.com (2025-26), with no
+moneyline. They behave like closing lines: on the 1,377 games that also have
+Kalshi prices, they're closest to Kalshi's price at tip-off (mean abs
+difference 0.025, against 0.046 at 24 h before).
+
+*Kaggle credentials.* The Kaggle API needs an account API key. In the cloud
+environment, the key is a network secret that the proxy adds to requests for
+`www.kaggle.com`. It isn't stored in the repository or in any environment
+variable. Locally, set `KAGGLE_USERNAME`/`KAGGLE_KEY` or put `kaggle.json` in
+`~/.kaggle/`. Without a key, the market stage logs a warning and runs without
+this source.
 
 **Kalshi snapshot method.** For each game we fetch one request per selected
 market: 1-minute candles over `[tip − 24 h − 30 min, tip]`, where tip is the
@@ -126,6 +139,14 @@ parser accepts both.
   the ask and buying NO costs `1 − bid`, plus fees.
 * Totals: P(over k) at several strikes → line via `k + sd·Φ⁻¹(p)` (normal, sd 18),
   weighted by `p(1−p)`.
+* Spread-only sportsbook lines (Kaggle `espn` / `sbr_median` eras): `p_home =
+  Φ(−spread_home / σ)`. σ is fitted by least squares to the no-vig moneyline
+  probability on the 19,807 dataset games that have both (2007-08 → Jan 2023):
+  **σ = 11.55 pts**, RMSE 0.021. This fit uses prices only, never results, and only
+  games from before the rows it's applied to. On the SBR seasons the
+  spread-implied probability scores the same log loss as the moneyline (0.618 for both),
+  so little is lost. `p_home_book` = no-vig moneyline where there is one, else the
+  spread-implied probability.
 
 **Kalshi fees** (used by the Phase 5 backtest): NBA series use fee type
 `quadratic_with_maker_fees`: taker fee = `0.07 × contracts × P × (1 − P)` rounded
@@ -171,10 +192,13 @@ flags, venue).
 
 **Market tables** (Phase 2):
 
-* **`market_lines`** — SBR, one row per matched game: `game_id`, `match_type`,
-  `ml_home/ml_away`, `spread_open_home/spread_close_home` (negative = home
-  favoured), `total_open/total_close`, `p_home_raw/p_away_raw`, `overround`,
-  `p_home_novig/p_away_novig`, `score_agrees`, `ml_spread_conflict`.
+* **`market_lines`** — sportsbook closing lines, one row per matched game:
+  `source` (`sbr` / `kaggle`), `era` (`sbr` / `espn` / `sbr_median`), `game_id`,
+  `match_type`, `ml_home/ml_away`, `spread_open_home/spread_close_home` (negative =
+  home favoured; open only from SBR), `total_open/total_close`,
+  `p_home_raw/p_away_raw`, `overround`, `p_home_novig/p_away_novig` (moneyline
+  only), `p_home_spread`, `p_home_book` + `p_home_book_method`, `spread_sigma`,
+  `score_agrees`, `ml_spread_conflict`.
 * **`kalshi_markets`** — every winner/totals market seen: ticker, event, tier,
   `yes_team` / `strike`, created/open/close times, status, result, `void`,
   lifetime volume, `game_id` + `match_type`.
@@ -234,6 +258,9 @@ Current snapshot (built Dec 3, 2026; all 6,654 selected Kalshi markets cached):
 
 * **Match rates:**
   * SBR: 3,158/3,158 games, with final scores agreeing 100%.
+  * Kaggle: 7,776/7,776 rows (2020-21 → 2025-26). It adds 4,618 games after SBR ends:
+    3,296 ESPN era and 1,322 SBR-median era. Scores agree except for 3 games in 2025-26,
+    where Kaggle has typos; those rows are kept and flagged with `score_agrees`.
   * Kalshi winner events: 2024-25 86/86, 2025-26 1,317/1,363, 2026-27 340/407.
   * Kalshi totals events: 2025-26 1,321/1,324, 2026-27 329/396.
   * The 183 rows that don't match are 174 preseason, 3 exhibitions against non-NBA clubs, and 6 void (postponed) markets.
@@ -253,9 +280,16 @@ Current snapshot (built Dec 3, 2026; all 6,654 selected Kalshi markets cached):
 
   At close, 2025-26 regular season is 0.570 (1,222 games) and 2026-27 to date is
   0.591 (308).
-* **SBR no-vig closing moneyline** (2020-21 → Jan 2023, 3,158 games): log loss
-  0.6185 and Brier 0.2149. The seasons differ from Kalshi's, so the two aren't directly
-  comparable.
+* **Sportsbook closing lines** (final games):
+
+  | era | games | log loss | Brier | spread MAE | total MAE |
+  |---|---|---|---|---|---|
+  | SBR 2020-21 → Jan 2023 (moneyline) | 3,158 | 0.618 | 0.215 | 10.53 | 14.15 |
+  | ESPN Jan 2023 → Jun 2025 (spread) | 3,296 | 0.591 | 0.203 | 10.49 | 14.26 |
+  | SBR median 2025-26 (spread) | 1,322 | 0.578 | 0.198 | 10.96 | 14.50 |
+
+* **Kalshi vs sportsbook on the same 1,377 games** (Apr 2025 → Jun 2026): the sportsbook
+  close scores 0.5836. Kalshi scores 0.5915 at t24h, 0.5851 at t6h, 0.5818 at t1h and 0.5813 at close.
 * **Total line from the Kalshi ladder:** MAE vs the actual total is 14.47 pts at
   close (1,632 games), against 14.15 for SBR closing totals.
 
