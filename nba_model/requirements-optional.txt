@@ -1,0 +1,2 @@
+# Only needed for `--source nba_api` (stats.nba.com; blocked from most cloud IPs)
+nba_api>=1.10

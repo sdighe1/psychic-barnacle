@@ -1,0 +1,103 @@
+game_id,season,game_date,matchup,check,detail
+401267189,2020-21,2020-12-26,HOU@POR,possession_disagreement,team estimates differ by 8.0
+401267209,2020-21,2020-12-29,TOR@PHI,player_minutes_sum,PHI -9 min
+401267209,2020-21,2020-12-29,TOR@PHI,player_points_sum,PHI players 97 vs team 100
+401267216,2020-21,2020-12-30,MEM@BOS,possession_disagreement,team estimates differ by 8.8
+401267325,2020-21,2021-01-13,MIL@DET,possession_disagreement,team estimates differ by 9.5
+401307479,2020-21,2021-03-26,IND@DAL,possession_disagreement,team estimates differ by 8.2
+401307609,2020-21,2021-04-12,LAL@NYK,possession_disagreement,team estimates differ by 8.0
+401307766,2020-21,2021-05-01,IND@OKC,huge_margin,margin -57
+401307779,2020-21,2021-05-03,IND@WAS,odd_pace,pace 121.3
+401307822,2020-21,2021-05-08,BKN@DEN,possession_disagreement,team estimates differ by 8.6
+401307848,2020-21,2021-05-11,PHX@GSW,possession_disagreement,team estimates differ by 9.0
+401326988,2020-21,2021-05-18,CHA@IND,missing_team_box,no team box score
+401326989,2020-21,2021-05-18,WAS@BOS,missing_team_box,no team box score
+401326990,2020-21,2021-05-19,SAS@MEM,missing_team_box,no team box score
+401326991,2020-21,2021-05-19,GSW@LAL,missing_team_box,no team box score
+401326993,2020-21,2021-05-20,IND@WAS,missing_team_box,no team box score
+401326994,2020-21,2021-05-21,MEM@GSW,missing_team_box,no team box score
+401359946,2021-22,2021-11-04,HOU@PHX,possession_disagreement,team estimates differ by 10.2
+401360154,2021-22,2021-12-02,OKC@MEM,huge_margin,margin 73
+401360658,2021-22,2022-02-11,CLE@IND,possession_disagreement,team estimates differ by 8.8
+401360690,2021-22,2022-02-15,CHA@MIN,possession_disagreement,team estimates differ by 8.6
+401360696,2021-22,2022-02-16,BKN@NYK,possession_disagreement,team estimates differ by 8.2
+401360765,2021-22,2022-03-04,IND@DET,possession_disagreement,team estimates differ by 9.4
+401360773,2021-22,2022-03-05,SAC@DAL,possession_disagreement,team estimates differ by 12.0
+401360812,2021-22,2022-03-10,BKN@PHI,possession_disagreement,team estimates differ by 8.7
+401360889,2021-22,2022-03-20,SAS@GSW,possession_disagreement,team estimates differ by 8.8
+401360892,2021-22,2022-03-21,POR@DET,possession_disagreement,team estimates differ by 9.5
+401430217,2021-22,2022-04-22,MIA@ATL,possession_disagreement,team estimates differ by 9.2
+401430230,2021-22,2022-04-23,MEM@MIN,possession_disagreement,team estimates differ by 8.4
+401468253,2022-23,2022-10-31,IND@BKN,possession_disagreement,team estimates differ by 8.3
+401468616,2022-23,2022-12-20,UTA@DET,possession_disagreement,team estimates differ by 17.5
+401468663,2022-23,2022-12-27,ATL@IND,possession_disagreement,team estimates differ by 8.1
+401468798,2022-23,2023-01-14,MEM@IND,possession_disagreement,team estimates differ by 11.0
+401468904,2022-23,2023-01-28,LAL@BOS,possession_disagreement,team estimates differ by 8.6
+401468974,2022-23,2023-02-07,CHI@MEM,possession_disagreement,team estimates differ by 8.6
+401469013,2022-23,2023-02-13,SAS@CLE,possession_disagreement,team estimates differ by 8.8
+401469016,2022-23,2023-02-13,DEN@MIA,possession_disagreement,team estimates differ by 8.2
+401469057,2022-23,2023-02-24,SAC@LAC,odd_score,176-175
+401469229,2022-23,2023-03-20,GSW@HOU,possession_disagreement,team estimates differ by 8.2
+401469385,2022-23,2023-04-09,GSW@POR,huge_margin,margin -56
+401584748,2023-24,2023-11-01,CLE@NYK,possession_disagreement,team estimates differ by 8.4
+401584827,2023-24,2023-11-15,CLE@POR,possession_disagreement,team estimates differ by 8.8
+401584828,2023-24,2023-11-16,BKN@MIA,possession_disagreement,team estimates differ by 8.3
+401585029,2023-24,2023-12-25,MIL@NYK,possession_disagreement,team estimates differ by 8.9
+401585157,2023-24,2024-01-11,POR@OKC,huge_margin,margin 62
+401585218,2023-24,2024-01-19,IND@POR,possession_disagreement,team estimates differ by 8.6
+401585380,2023-24,2024-02-10,CHI@ORL,possession_disagreement,team estimates differ by 8.3
+401585430,2023-24,2024-02-22,LAL@GSW,possession_disagreement,team estimates differ by 8.9
+401585497,2023-24,2024-03-02,DEN@LAL,possession_disagreement,team estimates differ by 8.8
+401585508,2023-24,2024-03-04,LAC@MIL,possession_disagreement,team estimates differ by 8.7
+401585596,2023-24,2024-03-16,BKN@IND,possession_disagreement,team estimates differ by 8.4
+401585696,2023-24,2024-03-29,POR@MIA,huge_margin,margin 60
+401585806,2023-24,2024-04-12,ATL@MIN,possession_disagreement,team estimates differ by 8.2
+401704732,2024-25,2024-11-04,TOR@DEN,possession_disagreement,team estimates differ by 8.2
+401704771,2024-25,2024-11-10,CHA@PHI,possession_disagreement,team estimates differ by 9.2
+401704860,2024-25,2024-11-27,SAC@MIN,possession_disagreement,team estimates differ by 8.7
+401704911,2024-25,2024-12-07,MEM@BOS,possession_disagreement,team estimates differ by 9.2
+401704937,2024-25,2024-12-19,DEN@POR,possession_disagreement,team estimates differ by 14.3
+401704941,2024-25,2024-12-20,OKC@MIA,possession_disagreement,team estimates differ by 8.3
+401705025,2024-25,2025-01-01,BKN@TOR,possession_disagreement,team estimates differ by 8.1
+401705026,2024-25,2025-01-01,DAL@HOU,possession_disagreement,team estimates differ by 13.1
+401705058,2024-25,2025-01-05,SAC@GSW,possession_disagreement,team estimates differ by 22.8
+401705137,2024-25,2025-01-15,BKN@LAC,huge_margin,margin 59
+401705137,2024-25,2025-01-15,BKN@LAC,odd_score,67-126
+401705180,2024-25,2025-01-22,MIN@DAL,possession_disagreement,team estimates differ by 8.4
+401705297,2024-25,2025-02-06,GSW@LAL,possession_disagreement,team estimates differ by 11.0
+401705513,2024-25,2025-03-12,PHI@TOR,possession_disagreement,team estimates differ by 8.2
+401705635,2024-25,2025-03-28,CHA@TOR,possession_disagreement,team estimates differ by 11.0
+401769741,2024-25,2025-05-09,CLE@IND,possession_disagreement,team estimates differ by 8.3
+401809942,2025-26,2025-10-22,MIN@POR,possession_disagreement,team estimates differ by 8.8
+401809962,2025-26,2025-10-26,MIL@CLE,possession_disagreement,team estimates differ by 9.1
+401810150,2025-26,2025-11-29,CHI@IND,player_minutes_sum,CHI -11 min
+401810150,2025-26,2025-11-29,CHI@IND,player_points_sum,CHI players 99 vs team 101
+401810169,2025-26,2025-12-01,CHI@ORL,player_minutes_sum,CHI -10 min
+401810184,2025-26,2025-12-03,BKN@CHI,player_minutes_sum,CHI -8 min
+401810186,2025-26,2025-12-03,DET@MIL,possession_disagreement,team estimates differ by 8.3
+401809837,2025-26,2025-12-13,NYK@ORL,possession_disagreement,team estimates differ by 8.4
+401810329,2025-26,2026-01-01,BOS@SAC,possession_disagreement,team estimates differ by 10.3
+401810340,2025-26,2026-01-02,MEM@LAL,possession_disagreement,team estimates differ by 8.5
+401810349,2025-26,2026-01-04,DET@CLE,possession_disagreement,team estimates differ by 8.0
+401810358,2025-26,2026-01-05,CHI@BOS,player_minutes_sum,CHI -12 min
+401810372,2025-26,2026-01-07,CHI@DET,player_minutes_sum,CHI -16 min
+401810372,2025-26,2026-01-07,CHI@DET,player_points_sum,CHI players 91 vs team 93
+401810477,2025-26,2026-01-21,BKN@NYK,odd_score,66-120
+401810531,2025-26,2026-01-28,CHA@MEM,possession_disagreement,team estimates differ by 9.2
+401810547,2025-26,2026-01-31,CHI@MIA,player_minutes_sum,CHI -8 min
+401810547,2025-26,2026-01-31,CHI@MIA,player_points_sum,CHI players 123 vs team 125
+401810560,2025-26,2026-02-01,CHI@MIA,player_minutes_sum,CHI -10 min
+401810560,2025-26,2026-02-01,CHI@MIA,player_points_sum,CHI players 82 vs team 91
+401810577,2025-26,2026-02-03,CHI@MIL,player_minutes_sum,CHI -17 min
+401810577,2025-26,2026-02-03,CHI@MIL,player_points_sum,CHI players 113 vs team 115
+401810615,2025-26,2026-02-08,LAC@MIN,possession_disagreement,team estimates differ by 8.4
+401810633,2025-26,2026-02-11,CHI@BOS,player_points_sum,CHI players 98 vs team 105
+401810741,2025-26,2026-03-03,BKN@MIA,possession_disagreement,team estimates differ by 8.6
+401810760,2025-26,2026-03-05,CHI@PHX,player_minutes_sum,CHI -16 min
+401810760,2025-26,2026-03-05,CHI@PHX,player_points_sum,CHI players 101 vs team 105
+401810894,2025-26,2026-03-23,IND@ORL,possession_disagreement,team estimates differ by 11.0
+401810892,2025-26,2026-03-23,MEM@ATL,possession_disagreement,team estimates differ by 9.4
+401811008,2025-26,2026-04-07,UTA@NOP,odd_pace,pace 121.8
+401811036,2025-26,2026-04-10,MEM@UTA,odd_pace,pace 121.7
+401909904,2026-27,2026-11-01,BKN@IND,possession_disagreement,team estimates differ by 8.4
+401909934,2026-27,2026-11-04,LAL@SAC,possession_disagreement,team estimates differ by 8.6

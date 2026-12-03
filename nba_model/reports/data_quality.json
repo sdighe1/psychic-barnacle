@@ -1,0 +1,55 @@
+{
+  "generated_utc": "2026-12-03T01:13:37+00:00",
+  "games_total": 9002,
+  "games_final": 8087,
+  "games_scheduled": 915,
+  "team_game_rows": 16162,
+  "player_game_rows": 212645,
+  "player_dnp_rows": 39476,
+  "seasons": [
+    "2020-21",
+    "2021-22",
+    "2022-23",
+    "2023-24",
+    "2024-25",
+    "2025-26",
+    "2026-27"
+  ],
+  "issue_counts": {
+    "huge_margin": 6,
+    "missing_team_box": 6,
+    "odd_pace": 3,
+    "odd_score": 3,
+    "player_minutes_sum": 10,
+    "player_points_sum": 8,
+    "possession_disagreement": 66
+  },
+  "games_with_issues": 94,
+  "dropped_counts": {
+    "non_nba_teams": 14,
+    "status": 55
+  },
+  "cleaning": {
+    "player_rows_without_id_dropped": 33,
+    "player_rows_zero_filled_stats_nulled": 136
+  },
+  "tipoff_time_unknown": 0,
+  "mean_pace_by_season": {
+    "2020-21": 101.2,
+    "2021-22": 100.4,
+    "2022-23": 101.4,
+    "2023-24": 100.6,
+    "2024-25": 101.2,
+    "2025-26": 101.8,
+    "2026-27": 101.0
+  },
+  "home_win_pct_by_season": {
+    "2020-21": 0.547,
+    "2021-22": 0.548,
+    "2022-23": 0.582,
+    "2023-24": 0.547,
+    "2024-25": 0.546,
+    "2025-26": 0.555,
+    "2026-27": 0.516
+  }
+}

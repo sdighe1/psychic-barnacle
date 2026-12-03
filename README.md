@@ -1,5 +1,8 @@
 # 🏆 World Cup 2026 Match Predictor
 
+> This repo also contains [`nba_model/`](nba_model/README.md): an NBA game-pricing and
+> paper-trading research pipeline (read-only; no live trading).
+
 A football-specific machine-learning model that predicts international match
 outcomes — **projected scoreline + win/draw/loss probabilities + a confidence
 level** — and Monte-Carlo simulates the **2026 FIFA World Cup** to produce

@@ -1,0 +1,70 @@
+# ---------------------------------------------------------------------------
+# nba_model configuration. Paths are relative to this file's directory.
+# ---------------------------------------------------------------------------
+
+paths:
+  raw: data/raw              # untouched downloads (+ manifest.jsonl)
+  processed: data/processed  # cleaned parquet tables
+  reports: reports           # generated reports (data quality, backtests)
+
+seasons:
+  # Inclusive range of seasons to ingest, NBA-style labels ("2024-25").
+  # Default = last 6 complete seasons + the current, in-progress season.
+  # Set first to "2019-20" to include the Orlando bubble (it is flagged).
+  first: "2020-21"
+  last: "2026-27"
+
+# Game types kept in the processed tables (preseason / All-Star are dropped).
+season_types: [regular, play_in, playoff]
+
+timezone: America/New_York   # used for the local "game_date"
+
+ingest:
+  # Primary source for game & box-score data:
+  #   sdv     - sportsdataverse GitHub mirror of ESPN box scores (works anywhere)
+  #   nba_api - stats.nba.com via the nba_api package (blocked from most cloud
+  #             IPs; run from a residential connection)
+  source: sdv
+
+  http:
+    min_interval_seconds: 1.0   # per-host politeness delay between requests
+    max_retries: 4              # retries on 429 / 5xx / connection errors
+    backoff_base_seconds: 2.0   # exponential backoff: base * 2**attempt (+ jitter)
+    timeout_seconds: 60
+    user_agent: "nba-model-research/0.1 (personal research; read-only)"
+
+  sdv:
+    base_url: "https://github.com/sportsdataverse/sportsdataverse-data/releases/download"
+    files:   # {year} = season end year (2024-25 -> 2025)
+      schedule: "espn_nba_schedules/nba_schedule_{year}.parquet"
+      team_box: "espn_nba_team_boxscores/team_box_{year}.parquet"
+      player_box: "espn_nba_player_boxscores/player_box_{year}.parquet"
+
+  nba_api:
+    min_interval_seconds: 1.5
+    timeout_seconds: 60
+
+  # Raw files for a season still in progress are re-downloaded when older than
+  # this; completed seasons are downloaded once and never re-fetched.
+  open_season_max_age_hours: 12
+
+asof:
+  # A game's result (score, box score, who played) is treated as public this
+  # many hours after tip-off. Conservative: games run ~2.5h.
+  result_delay_hours: 4
+
+season_flags:
+  bubble:
+    season: "2019-20"
+    start_date: "2020-07-30"   # Orlando restart: seeding games + playoffs
+  limited_fans:
+    seasons: ["2020-21"]
+
+quality:
+  expected_regular_season_games:
+    default: 1230
+    "2019-20": 1059     # 971 pre-hiatus + 88 seeding games
+    "2020-21": 1080     # 72-game season
+  score_bounds: [70, 175]        # per-team points outside this are flagged
+  pace_bounds: [85.0, 120.0]     # possessions per 48 min outside this are flagged
+  team_minutes_tolerance: 5      # |sum(player min) - 5*game min| above this is flagged
