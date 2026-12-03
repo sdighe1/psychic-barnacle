@@ -15,7 +15,7 @@ closing lines, and measure closing-line value with **paper trades only**.
 | 1 | Game data: games, team box scores, player minutes, data-quality report | **done** |
 | 2 | Market prices: Kalshi (live + historical), sportsbook closing lines (SBR + Kaggle), matcher | **done** |
 | 3 | Baseline rating model (opponent-adjusted ORtg/DRtg, HCA, margin → win prob) | **done** |
-| 4 | Adjustments: rest/back-to-backs, travel, missing players | **done** |
+| 4 | Adjustments: rest/back-to-backs, travel, missing players; 4b: postseason, shooting luck, altitude | **done** |
 | 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | next |
 | 6 | Daily paper-trading log | — |
 
@@ -78,9 +78,10 @@ Run tests with `pytest` (from `nba_model/`).
 | `model.splits` | Seasons by role: `burn_in` 2020-21, `tune` 2021-22 → 2023-24, `validate` 2024-25, `holdout` 2025-26 + 2026-27. |
 | `model.ratings.*` | Rating hyperparameters: `half_life_days` (decay), `prior_games` (preseason blend weight), `carryover`, the same three for pace, prior weights for the home edge / league average, first-season priors. |
 | `model.win_prob.sigma_method` | `probit` (default) or `residual`: how σ in `Φ(margin/σ)` is fitted on the tune seasons. |
-| `model.adjustments.order` | Order in which feature groups are tried: `rest`, `travel`, `players` (box / plus-minus / both variants), `scale`. |
+| `model.adjustments.order` | Order in which feature groups are tried: `rest`, `travel`, `players` (box / plus-minus / both variants), `postseason`, `shot_luck` (one / split offense-defense variants), `altitude`, `scale`. |
 | `model.adjustments.min_logloss_gain` / `min_total_rmse_gain` | A group is kept only if it improves both CV and validate log loss by ≥ 0.0005 (totals: both total RMSEs by ≥ 0.01). |
 | `model.adjustments.schedule.*` | `rest_cap` (days of rest counted, 3), `travel_window_days` (a trip counts only if the previous game was this recent, 3). |
+| `model.adjustments.shot_luck.*` | League 3P% / FT% used to measure shooting luck: season to date plus `prior_attempts` (2000) at last season's rate; first-season priors. |
 | `model.adjustments.players.*` | Rotation threshold (12 expected min), half-lives for a player's share of games (60 d), minutes (30 d) and value (365 d), value shrinkage (300 prior minutes). |
 | `model.tuning.*` | Grids for `--stage tune`. |
 
@@ -253,6 +254,11 @@ and unresolved Cup bracket slots).
   stand-in for the pre-game injury report; it is passed in separately and is the
   documented exception. A test scrambles everything after tip-off (including the
   game's own box score) and checks that the features don't change.
+* Shooting-luck features replay a second rating engine on luck-adjusted points.
+  A game's luck uses league shooting rates from results public no later than its
+  own, and the engine reads a result only once it is public. A test scrambles every
+  score and box score from a cut-off on and checks that earlier features don't
+  change. The postseason and altitude flags come from the schedule.
 * Holdout seasons are predicted but never evaluated. A test changes every
   holdout outcome and checks that σ, the tuning result and the report are
   unchanged. Phase 4 blanks holdout outcomes before any fitting, and a test checks
@@ -320,11 +326,13 @@ gap (see below). The holdout seasons are not evaluated yet.
 `pace_hat`, `poss_hat`, `rating_diff_pts`, `hca_pts`, `pred_margin`,
 `pred_total`, `p_home_win`, `sigma`, and games played by each team this season.
 
-## Adjustments (Phase 4)
+## Adjustments (Phase 4 and 4b)
 
-Three feature groups are added **one at a time** on top of the baseline. Each
-is kept only if it improves out-of-sample error. Code: `src/features/schedule.py`,
-`src/features/players.py`, `src/model/adjusted.py`; venues in `src/core/venues.py`.
+Feature groups are added **one at a time** on top of the baseline. Each is kept
+only if it improves out-of-sample error. Phase 4 tried rest, travel and missing
+players; Phase 4b added postseason, shooting luck and altitude. Code:
+`src/features/schedule.py`, `src/features/players.py`, `src/features/shot_luck.py`,
+`src/model/adjusted.py`; venues and elevations in `src/core/venues.py`.
 
 **Features** (per team, then home − away for margin and home + away for totals):
 * **Rest:** days since the last game (capped at 3), back-to-back flags for each
@@ -346,6 +354,18 @@ is kept only if it improves out-of-sample error. Code: `src/features/schedule.py
   decays, and a returning star counts negative.
   **Availability is inferred from who actually played** (see No-lookahead);
   live use (Phase 6) will need pre-game injury reports.
+* **Postseason (4b):** a playoff or play-in flag, for margin (extra home edge) and totals.
+  The ratings are built on regular-season play, and on the tune seasons playoff
+  totals came in 7.6 pts under the prediction.
+* **Shooting luck (4b):** `luck = 3·(3PM − 3PA·league 3P%) + (FTM − FTA·league FT%)`
+  per team-game. A second rating engine is replayed on `points − luck`, and the
+  features are how much that moves each prediction: the rating-difference part of
+  the margin (excluding home edge, since teams really do shoot better at home), split
+  into offense and defense, and the total. The fitted coefficient says how much of the
+  correction to trust. The split variant lets 3-point shooting be partly skill on
+  offense and mostly luck on defense.
+* **Altitude (4b):** the home team plays in its own arena above 1,000 m (Denver,
+  Salt Lake City). Neutral games in Mexico City don't count.
 
 **Method.**
 * **Fit:** OLS with no intercept of the baseline's margin (or total) error on the
@@ -355,38 +375,56 @@ is kept only if it improves out-of-sample error. Code: `src/features/schedule.py
   seasons and on the validate season (fitted on all tune seasons).
 * **Selection:** a group's margin part is kept only if **both** CV and validate log
   loss improve by ≥ 0.0005; its totals part only if both total RMSEs improve by ≥ 0.01.
-  For players, the best of the box / plus-minus / both variants is the candidate.
+  For players and shooting luck, the variant with the best CV log loss is the candidate.
 
 **Steps** (`reports/adjustments.md`):
 
-| step | CV log loss | validate log loss | validate total RMSE | result |
-|---|---|---|---|---|
-| baseline | 0.6320 | 0.6090 | 18.22 | |
-| + rest | 0.6292 | 0.6044 | 18.27 | margin kept; totals not |
-| + travel | 0.6295 | 0.6044 | 18.22 | dropped (CV worse) |
-| + players (box only) | 0.6185 | 0.5961 | 18.17 | |
-| + players (plus-minus only) | 0.6202 | 0.5970 | 18.24 | |
-| + players (both) | 0.6177 | 0.5950 | 18.15 | **kept**, margin and totals |
-| + scale (rating_diff) | 0.6176 | 0.5950 | 18.15 | dropped (gain < threshold) |
+| step | CV log loss | validate log loss | CV total RMSE | validate total RMSE | result |
+|---|---|---|---|---|---|
+| baseline | 0.6320 | 0.6090 | 18.55 | 18.22 | |
+| + rest | 0.6292 | 0.6044 | 18.54 | 18.27 | margin kept; totals not |
+| + travel | 0.6295 | 0.6044 | 18.55 | 18.22 | dropped (CV worse) |
+| + players (box only) | 0.6185 | 0.5961 | 18.51 | 18.17 | |
+| + players (plus-minus only) | 0.6202 | 0.5970 | 18.58 | 18.24 | |
+| + players (both) | 0.6177 | 0.5950 | 18.51 | 18.15 | **kept**, margin and totals |
+| + postseason (4b) | 0.6178 | 0.5955 | 18.39 | 18.09 | **totals kept**; margin part dropped (worse) |
+| + shooting luck, one coefficient (4b) | 0.6177 | 0.5947 | 18.38 | 18.08 | |
+| + shooting luck, offense/defense (4b) | 0.6175 | 0.5941 | 18.38 | 18.08 | dropped: CV gain 0.0003 < 0.0005; totals gain 0.0095 < 0.01 |
+| + altitude (4b) | 0.6177 | 0.5956 | 18.39 | 18.09 | dropped (validate worse) |
+| + scale (rating_diff) | 0.6176 | 0.5950 | 18.39 | 18.09 | dropped (gain < threshold) |
 
 **Coefficients** (tune seasons; points per unit of the feature; SE in brackets):
 * **Rest (margin):** home back-to-back −1.76 (0.76), away back-to-back +1.41 (0.71),
   rest-day difference +0.28 (0.35).
 * **Players (margin):** `miss_box_diff` −0.27 (0.05), `miss_pm_diff` −0.23 (0.11),
   `miss_min_diff` −0.036 (0.006) per missing minute.
-* **Players (total):** `miss_box_sum` −0.37 (0.07), `miss_pm_sum` +0.18 (0.14),
-  `miss_min_sum` +0.021 (0.007).
+* **Players (total):** `miss_box_sum` −0.38 (0.07), `miss_pm_sum` +0.06 (0.14),
+  `miss_min_sum` +0.017 (0.007).
+* **Postseason (total):** −8.1 (1.1) points.
 
 Missing value lowers the team's margin. Missing scorers lower the total.
+
+**Phase 4b findings.**
+* **Shooting luck is mostly already averaged out** by the 60-day rating window.
+  The fit trusts little of the correction for margin, more for totals. It helps on
+  validate (−0.0009 log loss) but not enough in CV, so it is left out under the
+  rule set in advance.
+* **Altitude:** Denver and Utah's home edge isn't reliably bigger than the league's
+  on these seasons.
+* **Totals bias:** the remaining totals error is a regular-season bias. Totals come
+  in about 1.5 pts above the prediction on tune and 1.1 on validate, probably because league
+  scoring rises during the season faster than the league average in the ratings
+  adapts. This is a rating-hyperparameter question (`league_prior_games`), not a
+  feature.
 
 **Results** (vs Phase 3 baseline, same games):
 
 | split | model | log loss | Brier | accuracy | margin MAE | margin slope | total MAE | book log loss | book margin MAE | book total MAE |
 |---|---|---|---|---|---|---|---|---|---|---|
 | tune | baseline | 0.6319 | 0.2209 | 65.0% | 10.87 | 1.05 | 14.67 | 0.6060 | 10.39 | 14.15 |
-| tune | adjusted | 0.6166 | 0.2140 | 65.9% | 10.62 | 1.00 | 14.60 | 0.6060 | 10.39 | 14.15 |
+| tune | adjusted | 0.6166 | 0.2140 | 65.9% | 10.62 | 1.00 | 14.50 | 0.6060 | 10.39 | 14.15 |
 | validate | baseline | 0.6090 | 0.2111 | 65.7% | 11.14 | 1.15 | 14.53 | 0.5856 | 10.64 | 14.14 |
-| validate | adjusted | 0.5950 | 0.2048 | 67.4% | 10.87 | 1.11 | 14.48 | 0.5856 | 10.64 | 14.14 |
+| validate | adjusted | 0.5950 | 0.2048 | 67.4% | 10.87 | 1.11 | 14.45 | 0.5856 | 10.64 | 14.14 |
 
 On validation, the gap to the closing line falls from 0.023 to 0.009 in log loss.
 Missing players account for most of the gain. The overfitting gap is small:
@@ -403,7 +441,7 @@ report as of the time it prices, so Phase 6 results may be weaker.
 
 **`predictions_adjusted`** (`data/processed/`): one row per game, pre-game only
 (no outcomes): `split`, the candidate features (`*_home`, `*_away`, `*_diff`,
-`*_sum`, `n_missing_*`), `players_known`, the baseline predictions
+`*_sum`, `n_missing_*`, `postseason`, `altitude_home`, `luck_*_shift`), `players_known`, the baseline predictions
 (`base_pred_margin`, `base_pred_total`, `base_p_home_win`, `base_rating_diff_pts`),
 the adjustments `adj_margin` / `adj_total`, and the adjusted `pred_margin`,
 `pred_total`, `p_home_win` and `sigma`.
@@ -489,7 +527,8 @@ nba_model/
                        odds (conversions, vig, fees), match, sbr, kaggle_lines, kalshi,
                        markets (stage)
   src/features/        ratings (opponent-adjusted ratings + pace, as of any instant),
-                       schedule (rest, back-to-backs, travel), players (missing-player impact)
+                       schedule (rest, back-to-backs, travel, postseason, altitude),
+                       players (missing-player impact), shot_luck (luck-adjusted rating shifts)
   src/model/           baseline (win prob, tuning, evaluation, report),
                        adjusted (one-group-at-a-time selection, fit, report)
   src/backtest/        (phase 5)

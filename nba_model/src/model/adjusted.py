@@ -12,6 +12,12 @@ Groups, tried in order (``model.adjustments.order``):
 * ``players``: missing-player value. Variants: ``players_box`` (Game Score), ``players_pm`` (plus-minus)
   and ``players_both``; the best one by tune-season cross-validation is the candidate. Margin: home minus
   away; totals: sum of both teams.
+* ``postseason`` (Phase 4b): playoff / play-in flag, for margin (extra home edge) and totals.
+* ``shot_luck`` (Phase 4b): how much the prediction moves if the ratings ignore 3-point and free-throw
+  shooting luck (:mod:`src.features.shot_luck`); the coefficient is how much of that correction to trust.
+  Variants: ``shot_luck`` (one margin coefficient) and ``shot_luck_split`` (separate offense / defense).
+  Totals: the shift in the predicted total.
+* ``altitude`` (Phase 4b): home team at its own high-altitude arena (Denver, Salt Lake City). Margin only.
 * ``scale``: the baseline's rating difference itself, which lets the fit stretch the ratings (the baseline
   was slightly under-confident). Not in the spec's list; tried last and kept only if it helps.
 
@@ -36,7 +42,10 @@ import pandas as pd
 
 from ..core.config import Config
 from ..features.players import PlayerParams, appearances, missing_player_features
-from ..features.schedule import ScheduleParams, rest_travel
+from ..features.ratings import RatingParams
+from ..features.schedule import ScheduleParams, game_context, rest_travel
+from ..features.shot_luck import FEATURES as LUCK_FEATURES
+from ..features.shot_luck import ShotLuckParams, shot_luck_features
 from . import baseline as B
 
 log = logging.getLogger(__name__)
@@ -48,24 +57,39 @@ GROUPS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "players_box": (("miss_box_diff", "miss_min_diff"), ("miss_box_sum", "miss_min_sum")),
     "players_pm": (("miss_pm_diff", "miss_min_diff"), ("miss_pm_sum", "miss_min_sum")),
     "players_both": (("miss_box_diff", "miss_pm_diff", "miss_min_diff"), ("miss_box_sum", "miss_pm_sum", "miss_min_sum")),
+    "postseason": (("postseason",), ("postseason",)),
+    "shot_luck": (("luck_margin_shift",), ("luck_total_shift",)),
+    "shot_luck_split": (("luck_off_shift", "luck_def_shift"), ("luck_total_shift",)),
+    "altitude": (("altitude_home",), ()),
     "scale": (("rating_diff_pts",), ()),
 }
-VARIANTS = {"players": ("players_box", "players_pm", "players_both")}
+VARIANTS = {"players": ("players_box", "players_pm", "players_both"), "shot_luck": ("shot_luck", "shot_luck_split")}
+DEFAULT_ORDER = ("rest", "travel", "players", "postseason", "shot_luck", "altitude", "scale")
 
 
 # --------------------------------------------------------------- features ---
 def build_features(cfg: Config, games: pd.DataFrame, player_games: pd.DataFrame,
-                   baseline_pred: pd.DataFrame) -> pd.DataFrame:
-    """Baseline predictions + rest/travel/missing-player features, one row per game (all pre-game).
+                   baseline_pred: pd.DataFrame, team_games: pd.DataFrame | None = None,
+                   rating_params: RatingParams | None = None) -> pd.DataFrame:
+    """Baseline predictions + every candidate feature, one row per game (all pre-game).
 
     Missing-player features use who actually played as the availability input (see
-    :mod:`src.features.players`); games without player rows get 0 for them.
+    :mod:`src.features.players`); games without player rows get 0 for them. Shooting-luck features need
+    ``team_games`` and the baseline's ``rating_params``; without them they are 0 (never selected).
     """
     acfg = cfg["model"].get("adjustments", {})
     rt = rest_travel(games, ScheduleParams.from_config(acfg.get("schedule")))
     mp = missing_player_features(games, player_games, appearances(player_games),
                                  PlayerParams.from_config(acfg.get("players")))
-    f = baseline_pred.merge(rt, on="game_id", how="left").merge(mp, on="game_id", how="left")
+    f = (baseline_pred.merge(rt, on="game_id", how="left").merge(mp, on="game_id", how="left")
+         .merge(game_context(games), on="game_id", how="left"))
+    if team_games is not None and rating_params is not None:
+        lk = shot_luck_features(games, team_games, rating_params, baseline_pred,
+                                ShotLuckParams.from_config(acfg.get("shot_luck")))
+        f = f.merge(lk, on="game_id", how="left")
+    else:
+        log.warning("no team box scores given: shooting-luck features set to 0")
+        f = f.assign(**{c: 0.0 for c in LUCK_FEATURES})
     f["rest_diff"] = f["rest_home"] - f["rest_away"]
     f["b2b_sum"] = f["b2b_home"] + f["b2b_away"]
     f["travel_kkm_diff"] = (f["travel_km_home"] - f["travel_km_away"]) / 1000.0
@@ -228,16 +252,16 @@ class AdjustedResult:
 
 
 def run(cfg: Config, games: pd.DataFrame, player_games: pd.DataFrame,
-        base: B.BaselineResult | None = None) -> AdjustedResult:
+        base: B.BaselineResult | None = None, team_games: pd.DataFrame | None = None) -> AdjustedResult:
     """Features -> forward selection -> final fit on the tune seasons -> predictions for every game."""
     base = base or B.run(cfg, games)
-    f = build_features(cfg, games, player_games, base.predictions)
+    f = build_features(cfg, games, player_games, base.predictions, team_games, base.params)
     f = B.attach_outcomes(f, games)
     # outcomes of the holdout are dropped before anything is fitted or scored
     f.loc[f["split"].eq("holdout"), ["margin", "total", "home_win"]] = np.nan
     acfg = cfg["model"].get("adjustments", {})
     method = cfg["model"]["win_prob"].get("sigma_method", "probit")
-    sel = select(f, acfg.get("order", ["rest", "travel", "players", "scale"]), method,
+    sel = select(f, acfg.get("order", list(DEFAULT_ORDER)), method,
                  float(acfg.get("min_logloss_gain", 0.0005)), float(acfg.get("min_total_rmse_gain", 0.01)))
     model = fit(f[f["split"].eq("tune")], sel.margin_features, sel.total_features, method)
     pred = model.predict(f)

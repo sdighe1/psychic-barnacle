@@ -154,7 +154,7 @@ model:
     sigma_method: probit
 
   adjustments:   # Phase 4 (src/model/adjusted.py): tried one group at a time, kept only if out-of-sample error drops
-    order: [rest, travel, players, scale]   # players = best of box / plus-minus / both; scale = extra, tried last
+    order: [rest, travel, players, postseason, shot_luck, altitude, scale]   # players / shot_luck = best variant; scale tried last
     min_logloss_gain: 0.0005    # a group must cut out-of-sample log loss at least this much (CV and validate)
     min_total_rmse_gain: 0.01   # ... and total RMSE at least this much for its totals part
     schedule:
@@ -166,6 +166,10 @@ model:
       minutes_half_life_days: 30
       value_half_life_days: 365
       value_prior_minutes: 300  # shrinks each player's per-minute value toward league average
+    shot_luck:                  # Phase 4b (src/features/shot_luck.py)
+      prior_attempts: 2000      # league 3P% / FT% = season to date + this many attempts at last season's rate
+      initial_fg3_pct: 0.36     # first season's prior only
+      initial_ft_pct: 0.78
 
   tuning:    # grid search on the tune seasons
     margin_grid:

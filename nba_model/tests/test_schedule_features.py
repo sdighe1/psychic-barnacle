@@ -10,7 +10,7 @@ import pytest
 from src.core.asof import Tables
 from src.core.leakcheck import assert_no_lookahead
 from src.core.venues import CITIES, HOME_CITY, haversine_km, utc_offset_hours, venue_city
-from src.features.schedule import ScheduleParams, rest_travel
+from src.features.schedule import ScheduleParams, game_context, rest_travel
 from src.features.ratings import TEAM_CODES
 
 
@@ -63,3 +63,18 @@ def test_schedule_features_have_no_lookahead():
     assert_no_lookahead(feature, tbl, [GAMES["tipoff_utc"].iloc[i] for i in (1, 3)])
     # the masked as-of schedule gives the same features as the full table
     pd.testing.assert_frame_equal(rest_travel(tbl.at(GAMES["tipoff_utc"].iloc[0]).schedule()), rest_travel(GAMES))
+
+
+def test_game_context_flags():
+    g = pd.DataFrame([
+        {"game_id": "a", "home_team": "DEN", "venue_city": "Denver", "neutral_site": False, "season_type": "regular"},
+        {"game_id": "b", "home_team": "UTA", "venue_city": None, "neutral_site": False, "season_type": "playoff"},
+        {"game_id": "c", "home_team": "BOS", "venue_city": "Denver", "neutral_site": False, "season_type": "play_in"},
+        {"game_id": "d", "home_team": "SAS", "venue_city": "Mexico City", "neutral_site": True,
+         "season_type": "regular"},
+        {"game_id": "e", "home_team": "DEN", "venue_city": "Las Vegas", "neutral_site": True,
+         "season_type": "regular"},
+    ])
+    c = game_context(g).set_index("game_id")
+    assert c["altitude_home"].tolist() == [1, 1, 0, 0, 0]     # own high arena only; not neutral Mexico City
+    assert c["postseason"].tolist() == [0, 1, 1, 0, 0]

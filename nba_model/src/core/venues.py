@@ -74,6 +74,11 @@ HOME_CITY: dict[str, str] = {
     "SAC": "Sacramento", "SAS": "San Antonio", "TOR": "Toronto", "UTA": "Salt Lake City", "WAS": "Washington",
 }
 
+# Approximate arena elevation (metres) of the cities above 1,000 m; every other city is near sea level
+# for this purpose.
+ELEVATION_M: dict[str, float] = {"Denver": 1609.0, "Salt Lake City": 1288.0, "Mexico City": 2240.0}
+HIGH_ALTITUDE_M = 1000.0
+
 EARTH_RADIUS_KM = 6371.0
 
 

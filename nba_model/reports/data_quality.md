@@ -1,6 +1,6 @@
 # Data-quality report — games, team box scores, player minutes
 
-Generated 2026-12-03T19:47:13+00:00 from source `sdv`. Regenerate with `python -m src.build`.
+Generated 2026-12-03T22:53:23+00:00 from source `sdv`. Regenerate with `python -m src.build`.
 
 ## Summary
 

@@ -11,6 +11,12 @@ For each team in each game, looking only at that team's **previous** games:
 
 Travel and time-zone change count only when the previous game was at most ``travel_window_days`` earlier;
 after a longer break the trip no longer matters, so they are set to 0.
+
+:func:`game_context` adds per-game flags, also known in advance:
+
+* ``postseason``: a playoff or play-in game;
+* ``altitude_home``: the home team plays in its own arena and that arena is high (>= 1,000 m: Denver,
+  Salt Lake City). Neutral-site games at altitude (Mexico City) don't count: neither team lives there.
 """
 
 from __future__ import annotations
@@ -22,7 +28,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ..core.venues import CITIES, haversine_km, utc_offset_hours, venue_city
+from ..core.venues import (CITIES, ELEVATION_M, HIGH_ALTITUDE_M, HOME_CITY, haversine_km, utc_offset_hours,
+                           venue_city)
 
 SIDES = ("home", "away")
 TEAM_FEATURES = ("days_since", "rest", "b2b", "three_in_four", "travel_km", "tz_east", "tz_west")
@@ -87,3 +94,17 @@ def rest_travel(games: pd.DataFrame, params: ScheduleParams | None = None) -> pd
     wide = ts.pivot(index="game_id", columns="side", values=list(TEAM_FEATURES))
     wide.columns = [f"{f}_{s}" for f, s in wide.columns]
     return wide.reset_index()
+
+
+POSTSEASON_TYPES = ("playoff", "play_in")
+
+
+def game_context(games: pd.DataFrame) -> pd.DataFrame:
+    """``game_id, postseason, altitude_home`` (see the module docstring). Reads pre-game columns only."""
+    city = [venue_city(c, h) for c, h in zip(games["venue_city"], games["home_team"])]
+    neutral = games["neutral_site"].fillna(False).astype(bool).to_numpy()
+    high = np.array([ELEVATION_M.get(c, 0.0) >= HIGH_ALTITUDE_M for c in city])
+    own = np.array([c == HOME_CITY.get(h) for c, h in zip(city, games["home_team"])])
+    return pd.DataFrame({"game_id": games["game_id"].to_numpy(),
+                         "postseason": games["season_type"].isin(POSTSEASON_TYPES).astype(float).to_numpy(),
+                         "altitude_home": (high & own & ~neutral).astype(float)})

@@ -92,3 +92,17 @@ def simulate_players(games: pd.DataFrame, roster: int = 10, p_absent: float = 0.
                              "season": g.season, "tipoff_utc": g.tipoff_utc,
                              "result_available_utc": g.result_available_utc})
     return pd.DataFrame(rows)
+
+
+def simulate_team_box(games: pd.DataFrame, seed: int = 0, p3: float = 0.36, pft: float = 0.78) -> pd.DataFrame:
+    """Team shooting rows for simulated games (pure noise around fixed rates; not tied to the scores)."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for g in games.itertuples(index=False):
+        for team in (g.home_team, g.away_team):
+            fg3a, fta = int(rng.poisson(35)), int(rng.poisson(22))
+            rows.append({"game_id": g.game_id, "team": team, "season": g.season,
+                         "result_available_utc": g.result_available_utc,
+                         "fg3a": float(fg3a), "fg3m": float(rng.binomial(fg3a, p3)),
+                         "fta": float(fta), "ftm": float(rng.binomial(fta, pft))})
+    return pd.DataFrame(rows)

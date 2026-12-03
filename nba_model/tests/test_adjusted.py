@@ -8,7 +8,7 @@ import pytest
 
 from src.model import adjusted as A
 
-from simleague import simulate, simulate_players
+from simleague import simulate, simulate_players, simulate_team_box
 
 ALL_FEATURES = sorted({c for g in A.GROUPS.values() for part in g for c in part})
 
@@ -54,11 +54,11 @@ def test_fit_recovers_effect_and_predicts():
 
 
 def test_selection_keeps_real_effects_and_drops_noise():
-    sel = A.select(_synthetic(), ["rest", "travel", "players", "scale"])
+    sel = A.select(_synthetic(), A.DEFAULT_ORDER)
     assert sel.kept_groups == ["rest (margin only)"]
     assert sel.margin_features == ("rest_diff", "b2b_home", "b2b_away") and sel.total_features == ()
     steps = pd.DataFrame(sel.steps)
-    assert set(steps["step"]) == {"baseline", "rest", "travel", "players", "scale"}
+    assert set(steps["step"]) == {"baseline", *A.DEFAULT_ORDER}
     assert (steps.loc[steps["step"].eq("players"), "note"] == "variant not chosen").sum() == 2
     base, rest = steps.iloc[0], steps[steps["step"].eq("rest")].iloc[0]
     assert rest["cv_logloss"] < base["cv_logloss"] and rest["validate_logloss"] < base["validate_logloss"]
@@ -73,8 +73,9 @@ def acfg(cfg):
 
 def test_run_end_to_end_and_holdout_is_never_read(acfg):
     lg = simulate(seasons=("2020-21", "2021-22", "2022-23", "2023-24", "2024-25"), days=40, seed=5)
-    g, pg = lg.games, simulate_players(lg.games, seed=2)
-    res = A.run(acfg, g, pg)
+    g, pg, tg = lg.games, simulate_players(lg.games, seed=2), simulate_team_box(lg.games, seed=3)
+    res = A.run(acfg, g, pg, team_games=tg)
+    assert res.predictions["luck_margin_shift"].abs().sum() > 0
     assert len(res.predictions) == len(g)
     assert not {"margin", "total", "home_win"} & set(res.predictions.columns)
     ev = A.evaluate(res, g)
@@ -84,7 +85,7 @@ def test_run_end_to_end_and_holdout_is_never_read(acfg):
     hold = g2["season"].eq("2024-25")
     g2.loc[hold, ["home_pts", "margin"]] = [250, 150]
     g2.loc[hold, "home_win"] = True
-    res2 = A.run(acfg, g2, pg)
+    res2 = A.run(acfg, g2, pg, team_games=tg)
     assert res2.selection.steps == res.selection.steps
     np.testing.assert_array_equal(res2.model.beta, res.model.beta)
     assert A.evaluate(res2, g2)["by_split"] == ev["by_split"]

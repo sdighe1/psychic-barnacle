@@ -144,13 +144,13 @@ def model_stage(cfg: Config) -> Path | None:
 
 
 def adjust_stage(cfg: Config) -> Path | None:
-    """Phase 4: rest / travel / missing-player adjustments, kept only if out-of-sample error drops."""
+    """Phase 4/4b: rest, travel, missing players, postseason, shooting luck, altitude; kept only if out-of-sample error drops."""
     processed = cfg.path("processed")
     t = tables.read_tables(processed)
     book_path = processed / "market_lines.parquet"
     book = pd.read_parquet(book_path) if book_path.exists() else None
     try:
-        res = adjusted.run(cfg, t["games"], t["player_games"])
+        res = adjusted.run(cfg, t["games"], t["player_games"], team_games=t["team_games"])
     except baseline.NotEnoughData as exc:
         log.warning("adjust stage skipped: %s", exc)
         return None

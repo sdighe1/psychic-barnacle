@@ -6,7 +6,7 @@ Each group was added on top of what was already kept and fitted on the baseline'
 
 **Missing players: availability is inferred from who actually played** (a stand-in for the pre-game injury report; live use needs injury reports). Player values use earlier games only.
 
-Kept: **rest (margin only), players_both**
+Kept: **rest (margin only), players_both, postseason (totals only)**
 
 ## Steps
 
@@ -18,7 +18,11 @@ Kept: **rest (margin only), players_both**
 | players | players_box | 0.6176 | 13.55 | 18.48 | 0.6185 | 13.56 | 18.51 | 0.5961 | 14.04 | 18.17 | variant not chosen |  |  |
 | players | players_pm | 0.6191 | 13.59 | 18.55 | 0.6202 | 13.6 | 18.58 | 0.597 | 14.06 | 18.24 | variant not chosen |  |  |
 | players | players_both | 0.6166 | 13.54 | 18.48 | 0.6177 | 13.56 | 18.51 | 0.595 | 14.03 | 18.15 |  | yes | yes |
-| scale | scale | 0.6165 | 13.54 | 18.48 | 0.6176 | 13.56 | 18.51 | 0.595 | 14.03 | 18.15 |  | no |  |
+| postseason | postseason | 0.6166 | 13.54 | 18.36 | 0.6178 | 13.55 | 18.39 | 0.5955 | 14.01 | 18.09 |  | no | yes |
+| shot_luck | shot_luck | 0.6164 | 13.54 | 18.34 | 0.6177 | 13.56 | 18.38 | 0.5947 | 14.04 | 18.08 | variant not chosen |  |  |
+| shot_luck | shot_luck_split | 0.6161 | 13.54 | 18.34 | 0.6175 | 13.55 | 18.38 | 0.5941 | 14.03 | 18.08 |  | no | no |
+| altitude | altitude | 0.6163 | 13.54 | 18.36 | 0.6177 | 13.56 | 18.39 | 0.5956 | 14.04 | 18.09 |  | no |  |
+| scale | scale | 0.6165 | 13.54 | 18.36 | 0.6176 | 13.56 | 18.39 | 0.595 | 14.03 | 18.09 |  | no |  |
 
 
 ## Final coefficients (fitted on the tune seasons)
@@ -33,9 +37,10 @@ Margin coefficients are points of home margin per unit of the feature; totals co
 | margin | miss_box_diff | -0.2672 | 0.0509 |
 | margin | miss_pm_diff | -0.2311 | 0.1063 |
 | margin | miss_min_diff | -0.0355 | 0.0057 |
-| total | miss_box_sum | -0.3741 | 0.0679 |
-| total | miss_pm_sum | 0.1827 | 0.1405 |
-| total | miss_min_sum | 0.0212 | 0.0067 |
+| total | miss_box_sum | -0.3830 | 0.0675 |
+| total | miss_pm_sum | 0.0578 | 0.1408 |
+| total | miss_min_sum | 0.0166 | 0.0067 |
+| total | postseason | -8.0609 | 1.1407 |
 
 
 Win probability sigma (probit, tune seasons): **12.44**
@@ -45,15 +50,15 @@ Win probability sigma (probit, tune seasons): **12.44**
 | split | model | games | margin_mae | margin_rmse | margin_bias | margin_slope | logloss | brier | accuracy | total_mae | total_rmse | total_bias |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | tune | baseline | 3962 | 10.87 | 13.86 | 0.1607 | 1.047 | 0.6319 | 0.2209 | 0.6502 | 14.67 | 18.55 | 0.926 |
-| tune | adjusted | 3962 | 10.62 | 13.54 | -0.01467 | 1.001 | 0.6166 | 0.214 | 0.6593 | 14.6 | 18.48 | 0.9713 |
+| tune | adjusted | 3962 | 10.62 | 13.54 | -0.01467 | 1.001 | 0.6166 | 0.214 | 0.6593 | 14.5 | 18.36 | 1.527 |
 | validate | baseline | 1321 | 11.14 | 14.28 | -0.09433 | 1.149 | 0.609 | 0.2111 | 0.6571 | 14.53 | 18.22 | 0.4394 |
-| validate | adjusted | 1321 | 10.87 | 14.03 | -0.08068 | 1.111 | 0.595 | 0.2048 | 0.6737 | 14.48 | 18.15 | 0.5264 |
+| validate | adjusted | 1321 | 10.87 | 14.03 | -0.08068 | 1.111 | 0.595 | 0.2048 | 0.6737 | 14.45 | 18.09 | 1.092 |
 
 
 ## Versus sportsbook closing lines (same games)
 
 | split | games | adjusted_logloss | book_logloss | adjusted_margin_mae | book_margin_mae | adjusted_total_mae | book_total_mae |
 |---|---|---|---|---|---|---|---|
-| tune | 3958 | 0.6167 | 0.606 | 10.61 | 10.39 | 14.61 | 14.15 |
-| validate | 1321 | 0.595 | 0.5856 | 10.87 | 10.64 | 14.48 | 14.14 |
+| tune | 3958 | 0.6167 | 0.606 | 10.61 | 10.39 | 14.5 | 14.15 |
+| validate | 1321 | 0.595 | 0.5856 | 10.87 | 10.64 | 14.45 | 14.14 |
 
