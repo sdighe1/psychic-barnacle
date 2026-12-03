@@ -153,6 +153,20 @@ model:
     # margin error, by tune-season log loss: 0.6319 vs 0.6328)
     sigma_method: probit
 
+  adjustments:   # Phase 4 (src/model/adjusted.py): tried one group at a time, kept only if out-of-sample error drops
+    order: [rest, travel, players, scale]   # players = best of box / plus-minus / both; scale = extra, tried last
+    min_logloss_gain: 0.0005    # a group must cut out-of-sample log loss at least this much (CV and validate)
+    min_total_rmse_gain: 0.01   # ... and total RMSE at least this much for its totals part
+    schedule:
+      rest_cap: 3               # rest days beyond this count as fully rested
+      travel_window_days: 3     # a trip counts only if the previous game was at most this many days earlier
+    players:
+      rotation_min_minutes: 12  # "regular rotation player": expected minutes when playing
+      share_half_life_days: 60  # usual-lineup share, decayed like the team ratings (model.ratings.half_life_days)
+      minutes_half_life_days: 30
+      value_half_life_days: 365
+      value_prior_minutes: 300  # shrinks each player's per-minute value toward league average
+
   tuning:    # grid search on the tune seasons
     margin_grid:
       half_life_days: [20, 30, 45, 60, 90, 150, .inf]

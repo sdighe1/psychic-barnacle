@@ -65,4 +65,30 @@ def simulate(seasons: tuple[str, ...] = ("2020-21", "2021-22"), games_per_day: i
     g["margin"] = g["home_pts"] - g["away_pts"]
     g["total"] = g["home_pts"] + g["away_pts"]
     g["home_win"] = g["margin"] > 0
+    g["venue_city"] = None                       # real schema column; None -> the home team's city
     return League(g, offs, defs, paces, hca_eff)
+
+
+def simulate_players(games: pd.DataFrame, roster: int = 10, p_absent: float = 0.1, seed: int = 0) -> pd.DataFrame:
+    """Player rows for simulated games: fixed rosters, random absences (no effect on the scores)."""
+    rng = np.random.default_rng(seed)
+    base_min = np.linspace(36, 8, roster)
+    rows = []
+    for g in games.itertuples(index=False):
+        for team, opp, home in ((g.home_team, g.away_team, True), (g.away_team, g.home_team, False)):
+            out = rng.random(roster) < p_absent
+            mins = np.where(out, 0.0, base_min)
+            mins = mins * 240.0 / mins.sum()
+            for k in range(roster):
+                played = not out[k]
+                rows.append({"game_id": g.game_id, "team": team, "player_id": f"{team}_{k}",
+                             "minutes": float(mins[k]) if played else np.nan,
+                             "pts": float(rng.poisson(mins[k] * (0.6 - 0.04 * k))) if played else np.nan,
+                             "fgm": 4.0 if played else np.nan, "fga": 9.0 if played else np.nan,
+                             "ftm": 1.0, "fta": 2.0, "oreb": 1.0, "dreb": 3.0, "ast": 2.0, "stl": 1.0,
+                             "blk": 0.0, "tov": 1.0, "pf": 2.0,
+                             "plus_minus": float(rng.normal(0, 8)) if played else np.nan,
+                             "did_not_play": not played, "played": played, "is_home": home, "opponent": opp,
+                             "season": g.season, "tipoff_utc": g.tipoff_utc,
+                             "result_available_utc": g.result_available_utc})
+    return pd.DataFrame(rows)

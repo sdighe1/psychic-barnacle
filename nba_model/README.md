@@ -15,8 +15,8 @@ closing lines, and measure closing-line value with **paper trades only**.
 | 1 | Game data: games, team box scores, player minutes, data-quality report | **done** |
 | 2 | Market prices: Kalshi (live + historical), sportsbook closing lines (SBR + Kaggle), matcher | **done** |
 | 3 | Baseline rating model (opponent-adjusted ORtg/DRtg, HCA, margin → win prob) | **done** |
-| 4 | Adjustments: rest/back-to-backs, travel, missing players | next |
-| 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | — |
+| 4 | Adjustments: rest/back-to-backs, travel, missing players | **done** |
+| 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | next |
 | 6 | Daily paper-trading log | — |
 
 ## Setup
@@ -43,10 +43,11 @@ python -m src.build --stage markets --kalshi-budget-minutes 110   # stop after 1
 python -m src.build --stage markets --skip-kalshi-prices          # refresh market lists only
 python -m src.build --stage markets --offline        # rebuild market tables from cache
 python -m src.build --stage model                    # baseline ratings -> predictions + report (Phase 3)
+python -m src.build --stage adjust                   # rest / travel / missing-player adjustments (Phase 4, ~1 min)
 python -m src.build --stage tune                     # grid-search rating hyperparameters (~5 min)
 ```
 
-`--stage all` (the default) runs ingest → process → report → markets → model.
+`--stage all` (the default) runs ingest → process → report → markets → model → adjust.
 `tune` is run on its own; its best values are copied into `config.yaml`.
 
 Game data takes ~1 minute on first run (21 files, ~10 MB) and ~2 seconds
@@ -77,6 +78,10 @@ Run tests with `pytest` (from `nba_model/`).
 | `model.splits` | Seasons by role: `burn_in` 2020-21, `tune` 2021-22 → 2023-24, `validate` 2024-25, `holdout` 2025-26 + 2026-27. |
 | `model.ratings.*` | Rating hyperparameters: `half_life_days` (decay), `prior_games` (preseason blend weight), `carryover`, the same three for pace, prior weights for the home edge / league average, first-season priors. |
 | `model.win_prob.sigma_method` | `probit` (default) or `residual`: how σ in `Φ(margin/σ)` is fitted on the tune seasons. |
+| `model.adjustments.order` | Order in which feature groups are tried: `rest`, `travel`, `players` (box / plus-minus / both variants), `scale`. |
+| `model.adjustments.min_logloss_gain` / `min_total_rmse_gain` | A group is kept only if it improves both CV and validate log loss by ≥ 0.0005 (totals: both total RMSEs by ≥ 0.01). |
+| `model.adjustments.schedule.*` | `rest_cap` (days of rest counted, 3), `travel_window_days` (a trip counts only if the previous game was this recent, 3). |
+| `model.adjustments.players.*` | Rotation threshold (12 expected min), half-lives for a player's share of games (60 d), minutes (30 d) and value (365 d), value shrinkage (300 prior minutes). |
 | `model.tuning.*` | Grids for `--stage tune`. |
 
 ## Data sources
@@ -239,9 +244,20 @@ and unresolved Cup bracket slots).
   * the bulk predictions don't change when later results are scrambled;
   * a game's own result never affects its prediction;
   * an afternoon result does feed that evening's games.
+* Schedule features (rest, back-to-backs, travel, time zones) read only the
+  schedule (dates, teams, venues), which is known in advance; they pass the
+  leak checker on an as-of view.
+* Missing-player features learn each player's minutes, share of games and value
+  from player rows of games public before tip-off. The one same-game input is
+  **who appears**. In backtests it is taken from who actually played, as a
+  stand-in for the pre-game injury report; it is passed in separately and is the
+  documented exception. A test scrambles everything after tip-off (including the
+  game's own box score) and checks that the features don't change.
 * Holdout seasons are predicted but never evaluated. A test changes every
   holdout outcome and checks that σ, the tuning result and the report are
-  unchanged.
+  unchanged. Phase 4 blanks holdout outcomes before any fitting, and a test checks
+  that the selected adjustments, their coefficients and the report are unchanged
+  when holdout outcomes change.
 
 ## Baseline rating model (Phase 3)
 
@@ -297,12 +313,100 @@ Two weaknesses remain:
 * **There's a clear gap to the closing line,** about 0.025 log loss.
 
 Phase 4's adjustments (rest, travel and especially missing players) target that
-gap. The holdout seasons are not evaluated yet.
+gap (see below). The holdout seasons are not evaluated yet.
 
 **`predictions_baseline`** (`data/processed/`): one row per game, pre-game only
 (no outcomes): `split`, team `off/def` ratings, `league_eff`, `hca_eff`,
 `pace_hat`, `poss_hat`, `rating_diff_pts`, `hca_pts`, `pred_margin`,
 `pred_total`, `p_home_win`, `sigma`, and games played by each team this season.
+
+## Adjustments (Phase 4)
+
+Three feature groups are added **one at a time** on top of the baseline. Each
+is kept only if it improves out-of-sample error. Code: `src/features/schedule.py`,
+`src/features/players.py`, `src/model/adjusted.py`; venues in `src/core/venues.py`.
+
+**Features** (per team, then home − away for margin and home + away for totals):
+* **Rest:** days since the last game (capped at 3), back-to-back flags for each
+  side (a road back-to-back is the away flag), three games in four nights.
+* **Travel:** km flown since the last game and time zones crossed east or west
+  (DST-aware). These count only if the previous game was within 3 days. Venues come
+  from a 38-city table covering every home arena plus the neutral and temporary
+  sites in the data (Las Vegas, Mexico City, Paris, London, Berlin, Austin, Tampa, …).
+* **Missing players:** for each rotation player (≥ 12 expected minutes),
+  `d = share of the team's recent games − appears today`. Then
+  `miss_min = Σ d · expected minutes` and `miss_value = Σ d · minutes · value per minute`.
+  Value comes from earlier games only and is shrunk toward average:
+  * `box`: Hollinger Game Score per minute minus the league rate;
+  * `pm`: plus-minus minus the team's margin × minutes/48 (on-court impact relative
+    to the team).
+
+  Only the *change* from the usual lineup counts, because the team rating already
+  reflects the lineups it was estimated on. A long absence fades out as the share
+  decays, and a returning star counts negative.
+  **Availability is inferred from who actually played** (see No-lookahead);
+  live use (Phase 6) will need pre-game injury reports.
+
+**Method.**
+* **Fit:** OLS with no intercept of the baseline's margin (or total) error on the
+  features, on the tune seasons. Then `P(home win) = Φ(adjusted margin / σ)`, with σ
+  refitted by probit on the tune seasons (12.44).
+* **Scoring:** each candidate is scored by leave-one-season-out CV within the tune
+  seasons and on the validate season (fitted on all tune seasons).
+* **Selection:** a group's margin part is kept only if **both** CV and validate log
+  loss improve by ≥ 0.0005; its totals part only if both total RMSEs improve by ≥ 0.01.
+  For players, the best of the box / plus-minus / both variants is the candidate.
+
+**Steps** (`reports/adjustments.md`):
+
+| step | CV log loss | validate log loss | validate total RMSE | result |
+|---|---|---|---|---|
+| baseline | 0.6320 | 0.6090 | 18.22 | |
+| + rest | 0.6292 | 0.6044 | 18.27 | margin kept; totals not |
+| + travel | 0.6295 | 0.6044 | 18.22 | dropped (CV worse) |
+| + players (box only) | 0.6185 | 0.5961 | 18.17 | |
+| + players (plus-minus only) | 0.6202 | 0.5970 | 18.24 | |
+| + players (both) | 0.6177 | 0.5950 | 18.15 | **kept**, margin and totals |
+| + scale (rating_diff) | 0.6176 | 0.5950 | 18.15 | dropped (gain < threshold) |
+
+**Coefficients** (tune seasons; points per unit of the feature; SE in brackets):
+* **Rest (margin):** home back-to-back −1.76 (0.76), away back-to-back +1.41 (0.71),
+  rest-day difference +0.28 (0.35).
+* **Players (margin):** `miss_box_diff` −0.27 (0.05), `miss_pm_diff` −0.23 (0.11),
+  `miss_min_diff` −0.036 (0.006) per missing minute.
+* **Players (total):** `miss_box_sum` −0.37 (0.07), `miss_pm_sum` +0.18 (0.14),
+  `miss_min_sum` +0.021 (0.007).
+
+Missing value lowers the team's margin. Missing scorers lower the total.
+
+**Results** (vs Phase 3 baseline, same games):
+
+| split | model | log loss | Brier | accuracy | margin MAE | margin slope | total MAE | book log loss | book margin MAE | book total MAE |
+|---|---|---|---|---|---|---|---|---|---|---|
+| tune | baseline | 0.6319 | 0.2209 | 65.0% | 10.87 | 1.05 | 14.67 | 0.6060 | 10.39 | 14.15 |
+| tune | adjusted | 0.6166 | 0.2140 | 65.9% | 10.62 | 1.00 | 14.60 | 0.6060 | 10.39 | 14.15 |
+| validate | baseline | 0.6090 | 0.2111 | 65.7% | 11.14 | 1.15 | 14.53 | 0.5856 | 10.64 | 14.14 |
+| validate | adjusted | 0.5950 | 0.2048 | 67.4% | 10.87 | 1.11 | 14.48 | 0.5856 | 10.64 | 14.14 |
+
+On validation, the gap to the closing line falls from 0.023 to 0.009 in log loss.
+Missing players account for most of the gain. The overfitting gap is small:
+in-sample 0.6166 vs CV 0.6177 on tune.
+
+**Settings sensitivity.** The player hyperparameters were varied on tune-season
+CV only: half-lives 30–120 d, rotation 8–18 min, shrinkage 100–1000 min. CV log
+loss stayed within 0.6172–0.6177, so the defaults were kept and validate was not used
+to choose them.
+
+**Caveat:** the closing line has access to the injury report at tip-off, and so
+does this backtest (through actual appearances). A live model only sees the
+report as of the time it prices, so Phase 6 results may be weaker.
+
+**`predictions_adjusted`** (`data/processed/`): one row per game, pre-game only
+(no outcomes): `split`, the candidate features (`*_home`, `*_away`, `*_diff`,
+`*_sum`, `n_missing_*`), `players_known`, the baseline predictions
+(`base_pred_margin`, `base_pred_total`, `base_p_home_win`, `base_rating_diff_pts`),
+the adjustments `adj_margin` / `adj_total`, and the adjusted `pred_margin`,
+`pred_total`, `p_home_win` and `sigma`.
 
 ## Data quality
 
@@ -378,14 +482,16 @@ nba_model/
   config.yaml
   data/raw/            untouched downloads + manifest.jsonl (sha256, url, time)  [git-ignored]
   data/processed/      parquet tables + _build.json                              [git-ignored]
-  reports/             data-quality, market-data, baseline-model and tuning reports (committed)
+  reports/             data-quality, market-data, baseline-model, tuning and adjustment reports (committed)
   src/build.py         one-command rebuild
-  src/core/            config, seasons, teams, polite HTTP, raw cache, as-of view, leak checker
+  src/core/            config, seasons, teams, venues, polite HTTP, raw cache, as-of view, leak checker
   src/ingest/          schema, sdv (ESPN mirror), nba_stats (nba_api), tables, quality,
                        odds (conversions, vig, fees), match, sbr, kaggle_lines, kalshi,
                        markets (stage)
-  src/features/        ratings (opponent-adjusted ratings + pace, as of any instant)
-  src/model/           baseline (win prob, tuning, evaluation, report)
+  src/features/        ratings (opponent-adjusted ratings + pace, as of any instant),
+                       schedule (rest, back-to-backs, travel), players (missing-player impact)
+  src/model/           baseline (win prob, tuning, evaluation, report),
+                       adjusted (one-group-at-a-time selection, fit, report)
   src/backtest/        (phase 5)
   src/live/            (phase 6)
   notebooks/           exploration only

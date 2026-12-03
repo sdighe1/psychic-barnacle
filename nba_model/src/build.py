@@ -10,6 +10,7 @@ Usage (from the ``nba_model/`` directory)::
     python -m src.build --stage markets --kalshi-budget-minutes 110   # market data (resumable)
     python -m src.build --stage model   # baseline ratings -> predictions + report (no network)
     python -m src.build --stage tune    # grid-search rating hyperparameters on the tune seasons
+    python -m src.build --stage adjust  # Phase 4 adjustments: forward selection -> predictions + report
 """
 
 from __future__ import annotations
@@ -30,10 +31,10 @@ from .core.rawstore import RawStore
 from .core.seasons import Season, season_range
 from .ingest import markets, nba_stats, quality, sdv, tables
 from .ingest.schema import SourceTables
-from .model import baseline
+from .model import adjusted, baseline
 
 log = logging.getLogger("nba_model.build")
-STAGES = ("ingest", "process", "report", "markets", "model", "tune")
+STAGES = ("ingest", "process", "report", "markets", "model", "adjust", "tune")
 
 
 def _seasons(cfg: Config, first: str | None, last: str | None) -> list[Season]:
@@ -142,6 +143,23 @@ def model_stage(cfg: Config) -> Path | None:
     return paths["md"]
 
 
+def adjust_stage(cfg: Config) -> Path | None:
+    """Phase 4: rest / travel / missing-player adjustments, kept only if out-of-sample error drops."""
+    processed = cfg.path("processed")
+    t = tables.read_tables(processed)
+    book_path = processed / "market_lines.parquet"
+    book = pd.read_parquet(book_path) if book_path.exists() else None
+    try:
+        res = adjusted.run(cfg, t["games"], t["player_games"])
+    except baseline.NotEnoughData as exc:
+        log.warning("adjust stage skipped: %s", exc)
+        return None
+    adjusted.write_predictions(res, processed)
+    paths = adjusted.write_report(adjusted.evaluate(res, t["games"], book), cfg.path("reports"))
+    log.info("adjustments kept: %s; report %s", res.selection.kept_groups, paths["md"])
+    return paths["md"]
+
+
 def tune_stage(cfg: Config) -> Path:
     """Grid search of the rating hyperparameters on the tune seasons (not part of ``all``)."""
     games = tables.read_tables(cfg.path("processed"))["games"]
@@ -187,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
                      args.skip_kalshi_prices)
     if args.stage in ("all", "model"):
         model_stage(cfg)
+    if args.stage in ("all", "adjust"):
+        adjust_stage(cfg)
     if args.stage == "tune":
         tune_stage(cfg)
     return 0
