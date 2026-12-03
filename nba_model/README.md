@@ -230,6 +230,35 @@ reasons, SBR coverage and score agreement, Kalshi snapshot coverage, bid/ask
 widths, and how accurate the market prices themselves are (log loss / Brier of
 the home-win probability, MAE of the total line).
 
+Current snapshot (built Dec 3, 2026; all 6,654 selected Kalshi markets cached):
+
+* **Match rates:**
+  * SBR: 3,158/3,158 games, with final scores agreeing 100%.
+  * Kalshi winner events: 2024-25 86/86, 2025-26 1,317/1,363, 2026-27 340/407.
+  * Kalshi totals events: 2025-26 1,321/1,324, 2026-27 329/396.
+  * The 183 rows that don't match are 174 preseason, 3 exhibitions against non-NBA clubs, and 6 void (postponed) markets.
+    None is unexplained.
+* **Kalshi winner prices:** 1,714 of 1,719 final games have a price at close.
+  The other 5 (the 2025 NBA Cup final and four May 2026 playoff games) have no
+  `KXNBAGAME` event in Kalshi's inventory. The median bid/ask spread is 1¢.
+  Quote age at t24h is p50 0 min and p95 8 min; at t1h and close it is 0 min.
+* **Market accuracy** (home-win mid, the 1,685 games priced at every snapshot):
+
+  | snapshot | log loss | Brier |
+  |---|---|---|
+  | t24h | 0.592 | 0.204 |
+  | t6h | 0.587 | 0.202 |
+  | t1h | 0.584 | 0.201 |
+  | close | 0.583 | 0.200 |
+
+  At close, 2025-26 regular season is 0.570 (1,222 games) and 2026-27 to date is
+  0.591 (308).
+* **SBR no-vig closing moneyline** (2020-21 → Jan 2023, 3,158 games): log loss
+  0.6185 and Brier 0.2149. The seasons differ from Kalshi's, so the two aren't directly
+  comparable.
+* **Total line from the Kalshi ladder:** MAE vs the actual total is 14.47 pts at
+  close (1,632 games), against 14.15 for SBR closing totals.
+
 ## Project layout
 
 ```
