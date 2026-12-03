@@ -255,16 +255,6 @@
       "mean_abs_diff_close": 0.024498820161583158
     }
   },
-  "fetch": {
-    "sbr_files": 3,
-    "kaggle_file": "cviaxmiwnptr__nba-betting-data-october-2007-to-june-2024_v4.zip",
-    "kalshi_cutoff": {
-      "market_positions_last_updated_ts": "2026-10-04T00:00:00Z",
-      "market_settled_ts": "2026-10-04T00:00:00Z",
-      "orders_updated_ts": "2026-11-19T00:00:00Z",
-      "trades_created_ts": "2026-10-04T00:00:00Z"
-    },
-    "kalshi_selected": 6654
-  },
+  "fetch": {},
   "vig_method": "multiplicative"
 }

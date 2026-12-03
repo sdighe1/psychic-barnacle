@@ -8,6 +8,8 @@ Usage (from the ``nba_model/`` directory)::
     python -m src.build --stage process # just raw -> processed (+ report)
     python -m src.build --source nba_api  # use stats.nba.com (residential IP needed)
     python -m src.build --stage markets --kalshi-budget-minutes 110   # market data (resumable)
+    python -m src.build --stage model   # baseline ratings -> predictions + report (no network)
+    python -m src.build --stage tune    # grid-search rating hyperparameters on the tune seasons
 """
 
 from __future__ import annotations
@@ -20,15 +22,18 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pandas as pd
+
 from .core.config import Config, load_config
 from .core.http import PoliteSession
 from .core.rawstore import RawStore
 from .core.seasons import Season, season_range
 from .ingest import markets, nba_stats, quality, sdv, tables
 from .ingest.schema import SourceTables
+from .model import baseline
 
 log = logging.getLogger("nba_model.build")
-STAGES = ("ingest", "process", "report", "markets")
+STAGES = ("ingest", "process", "report", "markets", "model", "tune")
 
 
 def _seasons(cfg: Config, first: str | None, last: str | None) -> list[Season]:
@@ -120,6 +125,32 @@ def market_stage(cfg: Config, seasons: list[Season], offline: bool, refresh: boo
     return paths["md"]
 
 
+def model_stage(cfg: Config) -> Path | None:
+    """Baseline ratings: pre-game predictions for every game, evaluation report (tune/validate only)."""
+    processed = cfg.path("processed")
+    games = tables.read_tables(processed)["games"]
+    book_path = processed / "market_lines.parquet"
+    book = pd.read_parquet(book_path) if book_path.exists() else None
+    try:
+        res = baseline.run(cfg, games)
+    except baseline.NotEnoughData as exc:
+        log.warning("model stage skipped: %s (seasons in model.splits.tune)", exc)
+        return None
+    baseline.write_predictions(res, processed)
+    paths = baseline.write_report(baseline.evaluate(res, games, book), cfg.path("reports"))
+    log.info("baseline model: sigma %.2f; report %s", res.sigma, paths["md"])
+    return paths["md"]
+
+
+def tune_stage(cfg: Config) -> Path:
+    """Grid search of the rating hyperparameters on the tune seasons (not part of ``all``)."""
+    games = tables.read_tables(cfg.path("processed"))["games"]
+    res = baseline.tune(cfg, games)
+    p = baseline.write_tuning_report(res, cfg.path("reports"), baseline.rating_params(cfg))
+    log.info("tuning: best %s; report %s", res["best"], p)
+    return p
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -154,6 +185,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.stage in ("all", "markets"):
         market_stage(cfg, seasons, args.offline, args.refresh, args.kalshi_budget_minutes,
                      args.skip_kalshi_prices)
+    if args.stage in ("all", "model"):
+        model_stage(cfg)
+    if args.stage == "tune":
+        tune_stage(cfg)
     return 0
 
 

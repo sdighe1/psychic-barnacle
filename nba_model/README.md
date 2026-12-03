@@ -14,8 +14,8 @@ closing lines, and measure closing-line value with **paper trades only**.
 |---|---|---|
 | 1 | Game data: games, team box scores, player minutes, data-quality report | **done** |
 | 2 | Market prices: Kalshi (live + historical), sportsbook closing lines (SBR + Kaggle), matcher | **done** |
-| 3 | Baseline rating model (opponent-adjusted ORtg/DRtg, HCA, margin → win prob) | in progress |
-| 4 | Adjustments: rest/back-to-backs, travel, missing players | — |
+| 3 | Baseline rating model (opponent-adjusted ORtg/DRtg, HCA, margin → win prob) | **done** |
+| 4 | Adjustments: rest/back-to-backs, travel, missing players | next |
 | 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | — |
 | 6 | Daily paper-trading log | — |
 
@@ -42,9 +42,12 @@ python -m src.build --stage markets                  # market prices only (Phase
 python -m src.build --stage markets --kalshi-budget-minutes 110   # stop after 110 min; re-run resumes
 python -m src.build --stage markets --skip-kalshi-prices          # refresh market lists only
 python -m src.build --stage markets --offline        # rebuild market tables from cache
+python -m src.build --stage model                    # baseline ratings -> predictions + report (Phase 3)
+python -m src.build --stage tune                     # grid-search rating hyperparameters (~5 min)
 ```
 
-`--stage all` (the default) runs ingest → process → report → markets.
+`--stage all` (the default) runs ingest → process → report → markets → model.
+`tune` is run on its own; its best values are copied into `config.yaml`.
 
 Game data takes ~1 minute on first run (21 files, ~10 MB) and ~2 seconds
 afterwards. The first Kalshi price backfill is ~6,700 requests at ≤1 request/s
@@ -71,6 +74,10 @@ Run tests with `pytest` (from `nba_model/`).
 | `markets.sbr.*` | Odds-archive URL and last covered season (`2022-23`). |
 | `markets.kaggle.*` | Kaggle dataset ref, **pinned version** (4), CSV member, era start dates; `enabled: false` turns the source off. |
 | `markets.kalshi.*` | API base, request spacing, series, snapshot times (24h/6h/1h/close), totals strike choice, ladder sd, fee parameters. |
+| `model.splits` | Seasons by role: `burn_in` 2020-21, `tune` 2021-22 → 2023-24, `validate` 2024-25, `holdout` 2025-26 + 2026-27. |
+| `model.ratings.*` | Rating hyperparameters: `half_life_days` (decay), `prior_games` (preseason blend weight), `carryover`, the same three for pace, prior weights for the home edge / league average, first-season priors. |
+| `model.win_prob.sigma_method` | `probit` (default) or `residual`: how σ in `Φ(margin/σ)` is fitted on the tune seasons. |
+| `model.tuning.*` | Grids for `--stage tune`. |
 
 ## Data sources
 
@@ -225,6 +232,77 @@ and unresolved Cup bracket slots).
   scrambling every post-`t` score, box score and DNP flag and fails if the
   feature changes. Tests prove it catches deliberately leaky features; every
   feature added in later phases gets a test through it.
+* Ratings (`src/features/ratings.py`) replay results in the order they became
+  public, so a prediction made at tip-off uses only results with
+  `result_available_utc < tipoff_utc`. Tests check this four ways:
+  * `ratings_asof` passes the leak checker;
+  * the bulk predictions don't change when later results are scrambled;
+  * a game's own result never affects its prediction;
+  * an afternoon result does feed that evening's games.
+* Holdout seasons are predicted but never evaluated. A test changes every
+  holdout outcome and checks that σ, the tuning result and the report are
+  unchanged.
+
+## Baseline rating model (Phase 3)
+
+**Ratings** (`src/features/ratings.py`). For every team-game,
+`100 · pts / possessions = μ + η·s + o_team − d_opponent + noise`:
+* `s` = +1 home, −1 away, 0 neutral;
+* `o` and `d` are opponent-adjusted offensive and defensive ratings per 100
+  possessions;
+* μ is the league average and 2η the home edge.
+
+The coefficients are estimated by weighted least squares over the current
+season's games public before `t`:
+* **decay:** a game's weight halves every `half_life_days`;
+* **preseason blend:** a ridge prior centred on `carryover` × last season's
+  final rating (i.e. regressed toward the league average), worth `prior_games`
+  games. It dominates early in the season and fades as games accumulate.
+
+Pace (possessions per 48) is an additive model, `μ_p + p_home + p_away`, built
+the same way. The running sums of the normal equations are updated as each
+result becomes public, so all ~9,000 pre-game predictions take under a second.
+
+**Predictions** (points):
+* `possessions = pace × mean game minutes / 48`, so expected overtime is included;
+* `rating_diff = ((o_H − d_A) − (o_A − d_H)) · possessions / 100`;
+* `hca = 2η · possessions / 100`. It is **estimated as of each game**, not
+  hard-coded, with last season's value as a prior;
+* `margin = rating_diff + hca`;
+* `total = (2μ + o_H + o_A − d_A − d_H) · possessions / 100`;
+* `P(home win) = Φ(margin / σ)`, with σ fitted on the tune seasons. The probit
+  fit, σ = 12.04, beat the residual RMS fit (13.86) on tune-season log loss.
+
+**Tuning** (`--stage tune`, `reports/rating_tuning.md`). A grid search on the
+tune seasons only. Margin RMSE forms a smooth bowl with its minimum at half-life
+60 days, blend 10 games and carryover 0.7. For pace, totals favour a fast-moving
+estimate: half-life 14 days and blend 1 game.
+
+**Results** (`reports/baseline_model.md`; tune 2021-22 → 2023-24, validate 2024-25):
+
+| split | games | margin MAE | log loss | Brier | accuracy | total MAE | book log loss | book margin MAE | book total MAE |
+|---|---|---|---|---|---|---|---|---|---|
+| tune | 3,962 | 10.87 | 0.6319 | 0.2209 | 65.0% | 14.67 | 0.6060 | 10.39 | 14.15 |
+| validate | 1,321 | 11.14 | 0.6090 | 0.2111 | 65.7% | 14.53 | 0.5856 | 10.64 | 14.14 |
+
+"Book" means the sportsbook closing lines on the same games. The baseline is
+well calibrated on validation. Its home edge, averaged over 2021-22 → 2024-25, was
+1.5 / 2.6 / 2.2 / 1.9 pts against actual home margins of 1.9 / 2.6 / 2.3 / 1.9.
+2021-22 starts from the low home edge of 2020-21, a season with limited fans, and
+catches up during the season.
+
+Two weaknesses remain:
+* **The ratings are slightly under-confident:** the OLS slope of the actual on the
+  predicted margin is 1.05 on tune and 1.15 on validate.
+* **There's a clear gap to the closing line,** about 0.025 log loss.
+
+Phase 4's adjustments (rest, travel and especially missing players) target that
+gap. The holdout seasons are not evaluated yet.
+
+**`predictions_baseline`** (`data/processed/`): one row per game, pre-game only
+(no outcomes): `split`, team `off/def` ratings, `league_eff`, `hca_eff`,
+`pace_hat`, `poss_hat`, `rating_diff_pts`, `hca_pts`, `pred_margin`,
+`pred_total`, `p_home_win`, `sigma`, and games played by each team this season.
 
 ## Data quality
 
@@ -300,13 +378,14 @@ nba_model/
   config.yaml
   data/raw/            untouched downloads + manifest.jsonl (sha256, url, time)  [git-ignored]
   data/processed/      parquet tables + _build.json                              [git-ignored]
-  reports/             data-quality + market-data reports (committed)
+  reports/             data-quality, market-data, baseline-model and tuning reports (committed)
   src/build.py         one-command rebuild
   src/core/            config, seasons, teams, polite HTTP, raw cache, as-of view, leak checker
   src/ingest/          schema, sdv (ESPN mirror), nba_stats (nba_api), tables, quality,
-                       odds (conversions, vig, fees), match, sbr, kalshi, markets (stage)
-  src/features/        (phase 3-4)
-  src/model/           (phase 3)
+                       odds (conversions, vig, fees), match, sbr, kaggle_lines, kalshi,
+                       markets (stage)
+  src/features/        ratings (opponent-adjusted ratings + pace, as of any instant)
+  src/model/           baseline (win prob, tuning, evaluation, report)
   src/backtest/        (phase 5)
   src/live/            (phase 6)
   notebooks/           exploration only

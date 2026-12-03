@@ -121,3 +121,44 @@ markets:
       taker_coef: 0.07
       maker_multiplier: 0.25
       rounding: cent            # cent (conservative) | micro | none
+
+# ---------------------------------------------------------------------------
+# Phase 3: baseline rating model
+# ---------------------------------------------------------------------------
+model:
+  # Seasons by role. Tune on the oldest, validate on the next, hold out the most recent
+  # (predicted but never evaluated until the final evaluation).
+  splits:
+    burn_in: ["2020-21"]        # first season: no previous season to blend with; warms up, not scored
+    tune: ["2021-22", "2022-23", "2023-24"]
+    validate: ["2024-25"]
+    holdout: ["2025-26", "2026-27"]
+
+  ratings:   # see src/features/ratings.py. The six tuned values below are the grid-search best on the
+             # tune seasons (`--stage tune`, reports/rating_tuning.md); the rest are fixed defaults.
+    half_life_days: 60.0        # decay: a game's weight halves every this many days
+    prior_games: 10.0           # preseason blend weight (game-equivalents) for each team's off/def rating
+    carryover: 0.7              # share of last season's rating kept in the prior (rest -> league average)
+    hca_prior_games: 200.0      # weight of last season's home edge in the as-of estimate
+    league_prior_games: 50.0    # weight of last season's league-average efficiency / pace
+    pace_half_life_days: 14.0
+    pace_prior_games: 1.0
+    pace_carryover: 0.75
+    initial_league_eff: 112.0   # first (burn-in) season only: priors when there is no history
+    initial_hca_eff: 0.0
+    initial_pace: 100.0
+
+  win_prob:
+    # probit: sigma maximising the win/loss likelihood on the tune seasons (chosen over `residual`, the RMS
+    # margin error, by tune-season log loss: 0.6319 vs 0.6328)
+    sigma_method: probit
+
+  tuning:    # grid search on the tune seasons
+    margin_grid:
+      half_life_days: [20, 30, 45, 60, 90, 150, .inf]
+      prior_games: [3, 6, 10, 15, 25, 40]
+      carryover: [0.4, 0.55, 0.7, 0.85, 1.0]
+    pace_grid:
+      pace_half_life_days: [7, 10, 14, 20, 30, 45, 90]
+      pace_prior_games: [1, 2, 3, 5, 10]
+      pace_carryover: [0.5, 0.75, 1.0]

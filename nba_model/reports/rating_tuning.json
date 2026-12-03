@@ -1,0 +1,3169 @@
+{
+  "best": {
+    "half_life_days": 60.0,
+    "prior_games": 10.0,
+    "carryover": 0.7,
+    "pace_half_life_days": 14.0,
+    "pace_prior_games": 1.0,
+    "pace_carryover": 0.75
+  },
+  "tune_seasons": [
+    "2021-22",
+    "2022-23",
+    "2023-24"
+  ],
+  "margin": [
+    {
+      "half_life_days": 60.0,
+      "prior_games": 10.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.860902248268053,
+      "margin_mae": 10.87162022285135,
+      "total_rmse": 18.55270358404169,
+      "total_mae": 14.670334174579944
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 10.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.863734639232119,
+      "margin_mae": 10.882502419341634,
+      "total_rmse": 18.550628345381917,
+      "total_mae": 14.670496011013503
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 10.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.86447794279035,
+      "margin_mae": 10.871945072684703,
+      "total_rmse": 18.613410917661962,
+      "total_mae": 14.714868129725586
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 10.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.864903081828801,
+      "margin_mae": 10.878347605036307,
+      "total_rmse": 18.50311949083206,
+      "total_mae": 14.633110644769193
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 6.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.86521130954584,
+      "margin_mae": 10.874166399019959,
+      "total_rmse": 18.538264781496526,
+      "total_mae": 14.66351761950181
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 10.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.865776493760869,
+      "margin_mae": 10.881055865165228,
+      "total_rmse": 18.61055426072585,
+      "total_mae": 14.71538307237742
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 6.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.866349214260556,
+      "margin_mae": 10.882545160867245,
+      "total_rmse": 18.535768033917915,
+      "total_mae": 14.663243359777864
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 10.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.86709345572447,
+      "margin_mae": 10.8682060110724,
+      "total_rmse": 18.558023002646635,
+      "total_mae": 14.673008491928936
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 6.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.868377953205128,
+      "margin_mae": 10.87636312814435,
+      "total_rmse": 18.590369922648193,
+      "total_mae": 14.702108820364304
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 6.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.868607122887598,
+      "margin_mae": 10.882744782794603,
+      "total_rmse": 18.58755299786072,
+      "total_mae": 14.701933717888906
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 10.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.86923109924653,
+      "margin_mae": 10.872661902622722,
+      "total_rmse": 18.507598866044322,
+      "total_mae": 14.63491310094389
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 10.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.869771107256483,
+      "margin_mae": 10.891545525172072,
+      "total_rmse": 18.501888105804024,
+      "total_mae": 14.634112315716976
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 6.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.870963280632266,
+      "margin_mae": 10.873365299570683,
+      "total_rmse": 18.543250674974608,
+      "total_mae": 14.666029235978595
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 10.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.871513943465947,
+      "margin_mae": 10.87014103925804,
+      "total_rmse": 18.61941584652851,
+      "total_mae": 14.716911289509476
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 10.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.872985617958893,
+      "margin_mae": 10.877353539237406,
+      "total_rmse": 18.67038281963164,
+      "total_mae": 14.756786390799679
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 6.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.87329943375572,
+      "margin_mae": 10.89551052777807,
+      "total_rmse": 18.535389315825007,
+      "total_mae": 14.664631585286472
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 10.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.87343039389964,
+      "margin_mae": 10.885523944004339,
+      "total_rmse": 18.667007766700856,
+      "total_mae": 14.757380380345158
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 10.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.874097778427217,
+      "margin_mae": 10.900007871567759,
+      "total_rmse": 18.55125198170606,
+      "total_mae": 14.673611700784361
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 10.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.87445971150827,
+      "margin_mae": 10.896505494830008,
+      "total_rmse": 18.61049058125181,
+      "total_mae": 14.718448516126587
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 6.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.874517099197975,
+      "margin_mae": 10.894636139515804,
+      "total_rmse": 18.586870789959324,
+      "total_mae": 14.70306138135841
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 6.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.874534575414259,
+      "margin_mae": 10.875514646178644,
+      "total_rmse": 18.595566903076033,
+      "total_mae": 14.704406822184795
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 6.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.875587966860504,
+      "margin_mae": 10.887596244704383,
+      "total_rmse": 18.46082241073479,
+      "total_mae": 14.606374667245388
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 15.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.87740433468783,
+      "margin_mae": 10.88354330780786,
+      "total_rmse": 18.593014263694407,
+      "total_mae": 14.69686126829982
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 6.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.87749519841183,
+      "margin_mae": 10.889631713500888,
+      "total_rmse": 18.649814588762833,
+      "total_mae": 14.748771875853016
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 6.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.877781313967665,
+      "margin_mae": 10.884714212270401,
+      "total_rmse": 18.652836800279232,
+      "total_mae": 14.748796917824265
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 6.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.878284314260057,
+      "margin_mae": 10.882379080637916,
+      "total_rmse": 18.464937476155885,
+      "total_mae": 14.607866358882923
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 6.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.879602566216558,
+      "margin_mae": 10.899100309452612,
+      "total_rmse": 18.459206526982292,
+      "total_mae": 14.606465754800647
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 15.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.87969134713739,
+      "margin_mae": 10.88205896668971,
+      "total_rmse": 18.64759812680754,
+      "total_mae": 14.737032795096102
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 10.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.880186301668028,
+      "margin_mae": 10.876483199249977,
+      "total_rmse": 18.67681027822879,
+      "total_mae": 14.758926534995405
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 10.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.880916976866361,
+      "margin_mae": 10.899320654581404,
+      "total_rmse": 18.666454456214602,
+      "total_mae": 14.760056858783523
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 15.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.881468779803228,
+      "margin_mae": 10.897933054554285,
+      "total_rmse": 18.59118933268974,
+      "total_mae": 14.699062723292796
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 10.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.881819635016399,
+      "margin_mae": 10.910574242153924,
+      "total_rmse": 18.503175864161843,
+      "total_mae": 14.637044599282182
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 15.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.882029641104143,
+      "margin_mae": 10.894238535996774,
+      "total_rmse": 18.64469202117357,
+      "total_mae": 14.738586117345134
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 6.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.88254296765775,
+      "margin_mae": 10.900328265790664,
+      "total_rmse": 18.648902287006777,
+      "total_mae": 14.749932414684308
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 15.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.883162077856593,
+      "margin_mae": 10.893695025980234,
+      "total_rmse": 18.536358364067027,
+      "total_mae": 14.656185518389007
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 6.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.883813471347013,
+      "margin_mae": 10.883489572889271,
+      "total_rmse": 18.658115459366478,
+      "total_mae": 14.750841694131049
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 10.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.88408954778747,
+      "margin_mae": 10.874341291908125,
+      "total_rmse": 18.567261496394206,
+      "total_mae": 14.677979048990473
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 15.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.884125961744594,
+      "margin_mae": 10.879542067837928,
+      "total_rmse": 18.598782321398172,
+      "total_mae": 14.698533950855625
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 6.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.884886524462635,
+      "margin_mae": 10.87953368191013,
+      "total_rmse": 18.55118297478757,
+      "total_mae": 14.67123584784917
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 10.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.885277008856074,
+      "margin_mae": 10.876863887127072,
+      "total_rmse": 18.516262750286064,
+      "total_mae": 14.639900607054672
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 15.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.887445605662192,
+      "margin_mae": 10.879227896828134,
+      "total_rmse": 18.65440375695566,
+      "total_mae": 14.739122148472857
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 15.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.887524084854599,
+      "margin_mae": 10.886897698677439,
+      "total_rmse": 18.540688391088104,
+      "total_mae": 14.656708260826967
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 6.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.887878154668027,
+      "margin_mae": 10.881345569701312,
+      "total_rmse": 18.603435016378626,
+      "total_mae": 14.709572369784189
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 10.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.887962687823803,
+      "margin_mae": 10.876091412008988,
+      "total_rmse": 18.628990942561796,
+      "total_mae": 14.721778051602314
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 6.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.888644320899347,
+      "margin_mae": 10.913967773452313,
+      "total_rmse": 18.459488857959897,
+      "total_mae": 14.608219770428029
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 6.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.889667932542316,
+      "margin_mae": 10.900164829346155,
+      "total_rmse": 18.70764728279505,
+      "total_mae": 14.79089299234994
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 6.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.889870461608197,
+      "margin_mae": 10.886139006046653,
+      "total_rmse": 18.47234367453402,
+      "total_mae": 14.612082367763016
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 15.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.889900320733169,
+      "margin_mae": 10.91067580559629,
+      "total_rmse": 18.535916247434976,
+      "total_mae": 14.658971672816703
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 6.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.890159545610329,
+      "margin_mae": 10.896016446490062,
+      "total_rmse": 18.710766396281006,
+      "total_mae": 14.791212793843837
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 10.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.892104388455481,
+      "margin_mae": 10.902198427464137,
+      "total_rmse": 18.435748908202772,
+      "total_mae": 14.579474990733306
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 15.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.893312543766417,
+      "margin_mae": 10.914980824413437,
+      "total_rmse": 18.645232151283956,
+      "total_mae": 14.74333622185273
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 10.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.893991241150456,
+      "margin_mae": 10.913357722083799,
+      "total_rmse": 18.43304526918315,
+      "total_mae": 14.579057126470557
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 6.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.894163774586639,
+      "margin_mae": 10.909506153063534,
+      "total_rmse": 18.706603641532475,
+      "total_mae": 14.791867096102951
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 15.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.894573968359728,
+      "margin_mae": 10.891545698099863,
+      "total_rmse": 18.744545061821693,
+      "total_mae": 14.808395653099986
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 15.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.89461778449639,
+      "margin_mae": 10.920699647595832,
+      "total_rmse": 18.592652281910333,
+      "total_mae": 14.703917378529786
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 10.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.89497282441863,
+      "margin_mae": 10.902231930745591,
+      "total_rmse": 18.765797965570243,
+      "total_mae": 14.83010998117455
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 15.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.895027180584298,
+      "margin_mae": 10.900285877457987,
+      "total_rmse": 18.740289129132,
+      "total_mae": 14.808471391883067
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 10.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.895357309733065,
+      "margin_mae": 10.895205413945343,
+      "total_rmse": 18.76974440597423,
+      "total_mae": 14.830401724544426
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 10.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.895691025517914,
+      "margin_mae": 10.88204164719369,
+      "total_rmse": 18.686554615326312,
+      "total_mae": 14.764298009780136
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 6.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.89589059325991,
+      "margin_mae": 10.89472264140747,
+      "total_rmse": 18.716052597722616,
+      "total_mae": 14.793805673011803
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 6.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.896039858350326,
+      "margin_mae": 10.887896900166053,
+      "total_rmse": 18.66581762792894,
+      "total_mae": 14.755357282390229
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 15.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.89821013438785,
+      "margin_mae": 10.912914839023479,
+      "total_rmse": 18.491979283378996,
+      "total_mae": 14.624100503631599
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 15.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.898968857595085,
+      "margin_mae": 10.902627391256212,
+      "total_rmse": 18.494867268416684,
+      "total_mae": 14.623196986869711
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 10.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.900614111629423,
+      "margin_mae": 10.898800029137275,
+      "total_rmse": 18.44251631221436,
+      "total_mae": 14.58346625599829
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 10.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.900976730661785,
+      "margin_mae": 10.913708649355305,
+      "total_rmse": 18.764670586234253,
+      "total_mae": 14.831824188979835
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 10.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.902404265373638,
+      "margin_mae": 10.894844692360413,
+      "total_rmse": 18.776617381528485,
+      "total_mae": 14.833113891398327
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 15.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.902993815414089,
+      "margin_mae": 10.889499903751435,
+      "total_rmse": 18.752596263138493,
+      "total_mae": 14.811407321795206
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 10.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.903162893251169,
+      "margin_mae": 10.930202299818019,
+      "total_rmse": 18.433186170455137,
+      "total_mae": 14.582099184005159
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 15.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.903641428523,
+      "margin_mae": 10.886112227030615,
+      "total_rmse": 18.609299734677077,
+      "total_mae": 14.704269514233184
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 15.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.903807487110416,
+      "margin_mae": 10.918051200214292,
+      "total_rmse": 18.73960687536004,
+      "total_mae": 14.811107289362761
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 15.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.905338854864242,
+      "margin_mae": 10.935757017615984,
+      "total_rmse": 18.538461608211684,
+      "total_mae": 14.66356859937868
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 15.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.905968145968878,
+      "margin_mae": 10.891754229320213,
+      "total_rmse": 18.55006095816427,
+      "total_mae": 14.66160677272217
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 15.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.906589501610956,
+      "margin_mae": 10.88661108222632,
+      "total_rmse": 18.66564670275475,
+      "total_mae": 14.74544003783795
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 6.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.90712607381556,
+      "margin_mae": 10.898283628787908,
+      "total_rmse": 18.723607001420053,
+      "total_mae": 14.798903284400659
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 15.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.907870650324439,
+      "margin_mae": 10.932920873975956,
+      "total_rmse": 18.492733621036248,
+      "total_mae": 14.627267330868614
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 3.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.913724508345002,
+      "margin_mae": 10.920296554788198,
+      "total_rmse": 18.60785732534377,
+      "total_mae": 14.724134227661304
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 15.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.913829399045689,
+      "margin_mae": 10.903662571783618,
+      "total_rmse": 18.502803409093833,
+      "total_mae": 14.626417502483317
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 3.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.914435367889396,
+      "margin_mae": 10.91675771853851,
+      "total_rmse": 18.610407262192762,
+      "total_mae": 14.725463325916639
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 10.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.916396047555052,
+      "margin_mae": 10.899454045652874,
+      "total_rmse": 18.78653371551544,
+      "total_mae": 14.839088094278983
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 6.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.916612868709592,
+      "margin_mae": 10.922098968061688,
+      "total_rmse": 18.80774220609482,
+      "total_mae": 14.865269847752133
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 3.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.916870631387267,
+      "margin_mae": 10.926620845020906,
+      "total_rmse": 18.606786963468,
+      "total_mae": 14.724221331386234
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 6.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.91724440299727,
+      "margin_mae": 10.919062508272653,
+      "total_rmse": 18.810955839195724,
+      "total_mae": 14.866581008514167
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 10.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.917318895784907,
+      "margin_mae": 10.950954248466433,
+      "total_rmse": 18.435278691944404,
+      "total_mae": 14.586725495372388
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 3.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.918782047969271,
+      "margin_mae": 10.92452365887363,
+      "total_rmse": 18.6592358913512,
+      "total_mae": 14.762325952813507
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 3.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.918976655341387,
+      "margin_mae": 10.920046132180119,
+      "total_rmse": 18.534330047657626,
+      "total_mae": 14.668424569365031
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 3.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.919161316985821,
+      "margin_mae": 10.924993948472133,
+      "total_rmse": 18.53188565983774,
+      "total_mae": 14.667590133881014
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 3.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.919376576689146,
+      "margin_mae": 10.916696200124509,
+      "total_rmse": 18.61455445241181,
+      "total_mae": 14.728470277127386
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 3.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.919568492361098,
+      "margin_mae": 10.921496143144154,
+      "total_rmse": 18.66172137627314,
+      "total_mae": 14.763577878385561
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 25.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.920384703917502,
+      "margin_mae": 10.914882905874931,
+      "total_rmse": 18.724207993448026,
+      "total_mae": 14.793749041287931
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 6.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.92044722302267,
+      "margin_mae": 10.93025853963619,
+      "total_rmse": 18.806550408276188,
+      "total_mae": 14.865966302948904
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 15.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.920865039985017,
+      "margin_mae": 10.896148702088485,
+      "total_rmse": 18.764690959070766,
+      "total_mae": 14.81966312853441
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 25.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.921567312409746,
+      "margin_mae": 10.92303464777256,
+      "total_rmse": 18.633691085846632,
+      "total_mae": 14.728288941598858
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 3.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.921612127184169,
+      "margin_mae": 10.930335526048767,
+      "total_rmse": 18.6581840293799,
+      "total_mae": 14.762409938095132
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 6.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.92210879136137,
+      "margin_mae": 10.93321691933876,
+      "total_rmse": 18.39770667995648,
+      "total_mae": 14.551585093986251
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 6.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.922453856561624,
+      "margin_mae": 10.918446657048404,
+      "total_rmse": 18.816233446757302,
+      "total_mae": 14.869858333463153
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 3.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.923293580441767,
+      "margin_mae": 10.932853131816085,
+      "total_rmse": 18.530927566133663,
+      "total_mae": 14.668001162324025
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 25.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.92342667852321,
+      "margin_mae": 10.930264191249815,
+      "total_rmse": 18.720539638171054,
+      "total_mae": 14.793834053096221
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 3.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.923526800880136,
+      "margin_mae": 10.91934668101685,
+      "total_rmse": 18.538514160180082,
+      "total_mae": 14.671136129330103
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 6.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.923641336989911,
+      "margin_mae": 10.926159553684723,
+      "total_rmse": 18.403304412277425,
+      "total_mae": 14.554810749161867
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 3.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.92419512043535,
+      "margin_mae": 10.92167145880205,
+      "total_rmse": 18.665711947730536,
+      "total_mae": 14.7662035387449
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 15.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.92511812310268,
+      "margin_mae": 10.958589704401174,
+      "total_rmse": 18.496071970416384,
+      "total_mae": 14.632061835896401
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 6.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.925962712678706,
+      "margin_mae": 10.94446328358879,
+      "total_rmse": 18.395016033022827,
+      "total_mae": 14.550534823224604
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 25.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.927998377630631,
+      "margin_mae": 10.916025232630442,
+      "total_rmse": 18.639472568800123,
+      "total_mae": 14.728665425570636
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 25.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.928540340738968,
+      "margin_mae": 10.942277272809665,
+      "total_rmse": 18.63285608375249,
+      "total_mae": 14.730735638446788
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 3.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.928964622332614,
+      "margin_mae": 10.921245054272307,
+      "total_rmse": 18.620436446517637,
+      "total_mae": 14.73374385656517
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 25.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.929608936558715,
+      "margin_mae": 10.910533038340597,
+      "total_rmse": 18.7329074388054,
+      "total_mae": 14.79689437053654
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 3.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.929966810566558,
+      "margin_mae": 10.93368793648941,
+      "total_rmse": 18.721042082495003,
+      "total_mae": 14.808067301063137
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 3.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.930670223382089,
+      "margin_mae": 10.931461275765972,
+      "total_rmse": 18.723430135819584,
+      "total_mae": 14.809014075242082
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 25.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.93234118019613,
+      "margin_mae": 10.938904191569938,
+      "total_rmse": 18.585176357594722,
+      "total_mae": 14.693270613889627
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 6.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.932353445994364,
+      "margin_mae": 10.922138229036918,
+      "total_rmse": 18.82361938393696,
+      "total_mae": 14.875261774540274
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 3.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.932588667431853,
+      "margin_mae": 10.939098666433033,
+      "total_rmse": 18.72003161184357,
+      "total_mae": 14.808247848488309
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 3.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.932902400863911,
+      "margin_mae": 10.925132341670945,
+      "total_rmse": 18.67128815471737,
+      "total_mae": 14.771264233957313
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 6.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.93334788650007,
+      "margin_mae": 10.9574306090481,
+      "total_rmse": 18.3943180886327,
+      "total_mae": 14.551413021905717
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 3.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.933762724649277,
+      "margin_mae": 10.925038647885266,
+      "total_rmse": 18.544755209684947,
+      "total_mae": 14.676100958786588
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 3.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.934823786950885,
+      "margin_mae": 10.93132439544011,
+      "total_rmse": 18.727236992217705,
+      "total_mae": 14.812293751864825
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 25.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.935812980227913,
+      "margin_mae": 10.929218486454484,
+      "total_rmse": 18.58887797472564,
+      "total_mae": 14.692708099340635
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 25.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.937516177181687,
+      "margin_mae": 10.95609660756196,
+      "total_rmse": 18.721388960903013,
+      "total_mae": 14.798051735643217
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 25.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.9423834914523,
+      "margin_mae": 10.960466500765284,
+      "total_rmse": 18.586206471159574,
+      "total_mae": 14.697467826404667
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 3.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.942557296221645,
+      "margin_mae": 10.934550578677818,
+      "total_rmse": 18.732507456455718,
+      "total_mae": 14.816859610430047
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 6.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.942958457198214,
+      "margin_mae": 10.971315938823798,
+      "total_rmse": 18.394968502519106,
+      "total_mae": 14.553319080073083
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 3.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.943709842654647,
+      "margin_mae": 10.945846433336595,
+      "total_rmse": 18.77843586906919,
+      "total_mae": 14.850064854427602
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 3.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.94429596024522,
+      "margin_mae": 10.943874675978856,
+      "total_rmse": 18.780754190046526,
+      "total_mae": 14.850946832417524
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 15.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.94504011273575,
+      "margin_mae": 10.959685440789391,
+      "total_rmse": 18.43501797150213,
+      "total_mae": 14.577404313497638
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 3.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.946211718369378,
+      "margin_mae": 10.95055854439886,
+      "total_rmse": 18.777452642924107,
+      "total_mae": 14.85032823951491
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 25.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.946635320791291,
+      "margin_mae": 10.97269917360796,
+      "total_rmse": 18.636042145720307,
+      "total_mae": 14.736543754581588
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 15.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.947837258450392,
+      "margin_mae": 10.950626551785243,
+      "total_rmse": 18.440002020033752,
+      "total_mae": 14.57890365575271
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 3.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.948045435366284,
+      "margin_mae": 10.94385222254245,
+      "total_rmse": 18.784433406500682,
+      "total_mae": 14.854273040015407
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 25.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.950543910804411,
+      "margin_mae": 10.923104376834118,
+      "total_rmse": 18.65135165824009,
+      "total_mae": 14.734713521352687
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 15.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.952258223772432,
+      "margin_mae": 10.976811285206876,
+      "total_rmse": 18.434222347160915,
+      "total_mae": 14.579338947725208
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 25.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.952446580303194,
+      "margin_mae": 10.919457533232055,
+      "total_rmse": 18.747238726078578,
+      "total_mae": 14.805992226498502
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 3.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.95379847554574,
+      "margin_mae": 10.953983760516959,
+      "total_rmse": 18.468763925436523,
+      "total_mae": 14.612324232260546
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 3.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.954785789948993,
+      "margin_mae": 10.95028211734731,
+      "total_rmse": 18.472197851397045,
+      "total_mae": 14.613749229881233
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 3.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.955034609530044,
+      "margin_mae": 10.947178341596581,
+      "total_rmse": 18.789500798061425,
+      "total_mae": 14.858926996772277
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 25.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.955258012212896,
+      "margin_mae": 10.956140286707711,
+      "total_rmse": 18.539263670358054,
+      "total_mae": 14.657853485453684
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 25.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.956523114588164,
+      "margin_mae": 10.933233376693451,
+      "total_rmse": 18.598833132659443,
+      "total_mae": 14.696775773102535
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 3.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.956570044490645,
+      "margin_mae": 10.960365729560971,
+      "total_rmse": 18.466967311008165,
+      "total_mae": 14.61243418903967
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 25.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.956721272010212,
+      "margin_mae": 10.969960486299966,
+      "total_rmse": 18.53795911318946,
+      "total_mae": 14.660559537645767
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 3.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.960962791058225,
+      "margin_mae": 10.951376031690168,
+      "total_rmse": 18.477832537507847,
+      "total_mae": 14.61691684641829
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 3.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.962037493705019,
+      "margin_mae": 10.969012440686356,
+      "total_rmse": 18.466397154019717,
+      "total_mae": 14.613489250277569
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 25.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.962941136040394,
+      "margin_mae": 10.993068378175208,
+      "total_rmse": 18.590788610166392,
+      "total_mae": 14.704212994831552
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 10.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.963772200449423,
+      "margin_mae": 10.97906926140412,
+      "total_rmse": 18.38695170749005,
+      "total_mae": 14.536969875186632
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 15.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.966084887862207,
+      "margin_mae": 10.99843229561735,
+      "total_rmse": 18.436181383382934,
+      "total_mae": 14.583186270876023
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 10.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.967787102971176,
+      "margin_mae": 10.991145712783423,
+      "total_rmse": 18.382356315071494,
+      "total_mae": 14.534416706205862
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 25.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.970590085857447,
+      "margin_mae": 10.994856330168197,
+      "total_rmse": 18.54086269222525,
+      "total_mae": 14.66582935972065
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 25.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.970781181468642,
+      "margin_mae": 10.955019878764501,
+      "total_rmse": 18.546586809450478,
+      "total_mae": 14.659350287438818
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 3.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.972596475505942,
+      "margin_mae": 10.969144599079995,
+      "total_rmse": 18.877615316797485,
+      "total_mae": 14.924911098593583
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 3.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.973025917032604,
+      "margin_mae": 10.967477955611232,
+      "total_rmse": 18.879889643681715,
+      "total_mae": 14.926704469500162
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 3.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.974931523204063,
+      "margin_mae": 10.97346177858744,
+      "total_rmse": 18.876628600312927,
+      "total_mae": 14.924740017995774
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 40.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.97510410198663,
+      "margin_mae": 10.96936054397611,
+      "total_rmse": 18.718147034328222,
+      "total_mae": 14.790679792350682
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 10.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.976105217583711,
+      "margin_mae": 11.006622818852104,
+      "total_rmse": 18.380782389095714,
+      "total_mae": 14.534688052079673
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 3.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.976253505102115,
+      "margin_mae": 10.96736869117044,
+      "total_rmse": 18.883463756537566,
+      "total_mae": 14.929638420427379
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 3.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.9823119640964,
+      "margin_mae": 10.97070322180336,
+      "total_rmse": 18.888350039393668,
+      "total_mae": 14.93387811982227
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 40.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.982708999038286,
+      "margin_mae": 10.99088128961738,
+      "total_rmse": 18.716647469177715,
+      "total_mae": 14.792905512742722
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 40.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.983004388907972,
+      "margin_mae": 10.961088749072655,
+      "total_rmse": 18.725717732198063,
+      "total_mae": 14.79213920141879
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 15.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.98407390628297,
+      "margin_mae": 11.023559432528131,
+      "total_rmse": 18.43986948155126,
+      "total_mae": 14.58822083236119
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 25.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 13.984936410164925,
+      "margin_mae": 10.993278215821043,
+      "total_rmse": 18.503680441532204,
+      "total_mae": 14.632575535397104
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 10.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 13.986989402892975,
+      "margin_mae": 11.02348064087687,
+      "total_rmse": 18.381190240880173,
+      "total_mae": 14.536913073438972
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 25.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.991746410286261,
+      "margin_mae": 11.011226467208088,
+      "total_rmse": 18.504192934257844,
+      "total_mae": 14.636391854772796
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 25.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.992775552386407,
+      "margin_mae": 10.986603596255108,
+      "total_rmse": 18.508479857116846,
+      "total_mae": 14.632842374091425
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 25.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.993350976441066,
+      "margin_mae": 11.028921871555848,
+      "total_rmse": 18.546623589736946,
+      "total_mae": 14.672772528360056
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 40.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 13.998253414860113,
+      "margin_mae": 11.001941425856,
+      "total_rmse": 18.63795698036683,
+      "total_mae": 14.73411131082547
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 10.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 13.999256042984138,
+      "margin_mae": 11.04011189449167,
+      "total_rmse": 18.382855913972847,
+      "total_mae": 14.53998893816764
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 40.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 14.000222775922436,
+      "margin_mae": 10.98819021435033,
+      "total_rmse": 18.6407274885151,
+      "total_mae": 14.731782124461331
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 40.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 14.00353738078088,
+      "margin_mae": 11.026074362347746,
+      "total_rmse": 18.720236469957225,
+      "total_mae": 14.79881256436706
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 25.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 14.008594584106321,
+      "margin_mae": 11.040090634237583,
+      "total_rmse": 18.508189011606984,
+      "total_mae": 14.641915012580645
+    },
+    {
+      "half_life_days": Infinity,
+      "prior_games": 40.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 14.009050166781407,
+      "margin_mae": 10.970366708286823,
+      "total_rmse": 18.74056229657856,
+      "total_mae": 14.79929781623315
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 40.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 14.011840000319994,
+      "margin_mae": 11.02941125591027,
+      "total_rmse": 18.640654714127397,
+      "total_mae": 14.739982344861314
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 40.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 14.022209631321845,
+      "margin_mae": 10.992249316944958,
+      "total_rmse": 18.65087552976188,
+      "total_mae": 14.73429447082808
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 40.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 14.022539650008659,
+      "margin_mae": 11.018594921141466,
+      "total_rmse": 18.59821018578297,
+      "total_mae": 14.702568458627418
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 40.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 14.025634164665222,
+      "margin_mae": 11.036377996658109,
+      "total_rmse": 18.598295742031585,
+      "total_mae": 14.707314500871764
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 25.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 14.032080137610807,
+      "margin_mae": 11.073422676088367,
+      "total_rmse": 18.51434421789353,
+      "total_mae": 14.649273800975763
+    },
+    {
+      "half_life_days": 150.0,
+      "prior_games": 40.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 14.03739996175606,
+      "margin_mae": 11.06927514493892,
+      "total_rmse": 18.647354147860607,
+      "total_mae": 14.74855749061414
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 40.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 14.038946726826387,
+      "margin_mae": 11.016362458493385,
+      "total_rmse": 18.605044243869642,
+      "total_mae": 14.702658587654888
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 40.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 14.04297919120007,
+      "margin_mae": 11.068241715296008,
+      "total_rmse": 18.60313993765555,
+      "total_mae": 14.714781926451348
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 15.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 14.045897327651074,
+      "margin_mae": 11.070241775521227,
+      "total_rmse": 18.402248016382643,
+      "total_mae": 14.547607371974328
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 15.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 14.053941472573387,
+      "margin_mae": 11.087029702624422,
+      "total_rmse": 18.398934587176267,
+      "total_mae": 14.546435311467986
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 40.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 14.061622030832204,
+      "margin_mae": 11.068412161030748,
+      "total_rmse": 18.56033026604346,
+      "total_mae": 14.678021188382566
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 25.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 14.06222240111601,
+      "margin_mae": 11.075126483888194,
+      "total_rmse": 18.46631958520933,
+      "total_mae": 14.600812557375694
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 15.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 14.064975057492502,
+      "margin_mae": 11.104414649272972,
+      "total_rmse": 18.398362299071092,
+      "total_mae": 14.547683301594729
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 25.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 14.068277206154875,
+      "margin_mae": 11.093715485793988,
+      "total_rmse": 18.464626763288727,
+      "total_mae": 14.601940517757976
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 40.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 14.068610947641574,
+      "margin_mae": 11.057873843173454,
+      "total_rmse": 18.56342859617461,
+      "total_mae": 14.67577473208897
+    },
+    {
+      "half_life_days": 90.0,
+      "prior_games": 40.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 14.070530310550225,
+      "margin_mae": 11.107854741472046,
+      "total_rmse": 18.611137854520482,
+      "total_mae": 14.72431258956006
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 40.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 14.071123864906896,
+      "margin_mae": 11.092384633436698,
+      "total_rmse": 18.563011137629253,
+      "total_mae": 14.684070286234322
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 15.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 14.07758778267552,
+      "margin_mae": 11.12176495160829,
+      "total_rmse": 18.399542775356647,
+      "total_mae": 14.550565127517094
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 25.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 14.081883665227181,
+      "margin_mae": 11.118015019977568,
+      "total_rmse": 18.466468413341648,
+      "total_mae": 14.605801707421435
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 15.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 14.090840311671638,
+      "margin_mae": 11.138926614005754,
+      "total_rmse": 18.401788660859584,
+      "total_mae": 14.553938519401774
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 40.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 14.09186587082867,
+      "margin_mae": 11.12518106129251,
+      "total_rmse": 18.569357314842037,
+      "total_mae": 14.691940994375067
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 25.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 14.10006034321076,
+      "margin_mae": 11.143547267938004,
+      "total_rmse": 18.470456644422285,
+      "total_mae": 14.611504042040796
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 40.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 14.108501307183108,
+      "margin_mae": 11.110817116334626,
+      "total_rmse": 18.536911973640947,
+      "total_mae": 14.658226068975633
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 40.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 14.110736153627268,
+      "margin_mae": 11.12776994880415,
+      "total_rmse": 18.536439726057978,
+      "total_mae": 14.661507202849398
+    },
+    {
+      "half_life_days": 60.0,
+      "prior_games": 40.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 14.11996968254968,
+      "margin_mae": 11.160887071788283,
+      "total_rmse": 18.577848889512836,
+      "total_mae": 14.700650410506434
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 25.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 14.1207264713098,
+      "margin_mae": 11.168739205834479,
+      "total_rmse": 18.47562015673124,
+      "total_mae": 14.618089079092234
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 40.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 14.125030680856284,
+      "margin_mae": 11.154344150275605,
+      "total_rmse": 18.540397794916228,
+      "total_mae": 14.667720925698669
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 40.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 14.147026494817899,
+      "margin_mae": 11.184300971706792,
+      "total_rmse": 18.54698761104854,
+      "total_mae": 14.675650223611623
+    },
+    {
+      "half_life_days": 45.0,
+      "prior_games": 40.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 14.17360374217386,
+      "margin_mae": 11.216227465059948,
+      "total_rmse": 18.554944332922425,
+      "total_mae": 14.684213667908141
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 25.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 14.199807316066249,
+      "margin_mae": 11.235401977274245,
+      "total_rmse": 18.4507749583518,
+      "total_mae": 14.591559217553929
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 40.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 14.210053219055883,
+      "margin_mae": 11.233082813012246,
+      "total_rmse": 18.513798475938668,
+      "total_mae": 14.642786984786252
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 25.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 14.210659589267092,
+      "margin_mae": 11.251831814590401,
+      "total_rmse": 18.449256805645977,
+      "total_mae": 14.591291796189337
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 40.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 14.22213190178814,
+      "margin_mae": 11.252835251023077,
+      "total_rmse": 18.514969022960628,
+      "total_mae": 14.646029681496904
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 25.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 14.222917417752832,
+      "margin_mae": 11.268470063622106,
+      "total_rmse": 18.449773518511574,
+      "total_mae": 14.59269495916875
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 25.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 14.235677537306843,
+      "margin_mae": 11.284389181626675,
+      "total_rmse": 18.45155913302175,
+      "total_mae": 14.59506163905021
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 40.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 14.238782759549666,
+      "margin_mae": 11.27553038923718,
+      "total_rmse": 18.518569073930742,
+      "total_mae": 14.651259901684284
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 25.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 14.248353933921827,
+      "margin_mae": 11.299362566290174,
+      "total_rmse": 18.454077575984385,
+      "total_mae": 14.59797933242252
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 40.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 14.257892520773746,
+      "margin_mae": 11.299036224259401,
+      "total_rmse": 18.523518373801267,
+      "total_mae": 14.657026535351665
+    },
+    {
+      "half_life_days": 30.0,
+      "prior_games": 40.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 14.278013216210002,
+      "margin_mae": 11.322312194868628,
+      "total_rmse": 18.5290703376125,
+      "total_mae": 14.66289791192143
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 40.0,
+      "carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 14.362082263778944,
+      "margin_mae": 11.396737095920768,
+      "total_rmse": 18.51037764502747,
+      "total_mae": 14.639939727743517
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 40.0,
+      "carryover": 0.85,
+      "games": 3962,
+      "margin_rmse": 14.372958896780968,
+      "margin_mae": 11.411492097153149,
+      "total_rmse": 18.51019379357623,
+      "total_mae": 14.640508432773363
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 40.0,
+      "carryover": 0.7,
+      "games": 3962,
+      "margin_rmse": 14.38424788386699,
+      "margin_mae": 11.425595938621653,
+      "total_rmse": 18.511316452778768,
+      "total_mae": 14.641827784418325
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 40.0,
+      "carryover": 0.55,
+      "games": 3962,
+      "margin_rmse": 14.39543795245627,
+      "margin_mae": 11.439002755300733,
+      "total_rmse": 18.51323532353125,
+      "total_mae": 14.643860173182716
+    },
+    {
+      "half_life_days": 20.0,
+      "prior_games": 40.0,
+      "carryover": 0.4,
+      "games": 3962,
+      "margin_rmse": 14.406205340528293,
+      "margin_mae": 11.451534423488516,
+      "total_rmse": 18.515589143512006,
+      "total_mae": 14.646486477042554
+    }
+  ],
+  "pace": [
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860902248268053,
+      "margin_mae": 10.87162022285135,
+      "total_rmse": 18.55270358404169,
+      "total_mae": 14.670334174579944
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.860862834286879,
+      "margin_mae": 10.871687955478896,
+      "total_rmse": 18.553827665565056,
+      "total_mae": 14.670249857925205
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.861277162110081,
+      "margin_mae": 10.871901344713486,
+      "total_rmse": 18.554890328170256,
+      "total_mae": 14.67669040897112
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860946061660627,
+      "margin_mae": 10.871580354131442,
+      "total_rmse": 18.555083534663638,
+      "total_mae": 14.672844993928958
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.861269653369321,
+      "margin_mae": 10.871819491257567,
+      "total_rmse": 18.555463994067008,
+      "total_mae": 14.679713359764676
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.86127143384986,
+      "margin_mae": 10.871769677448489,
+      "total_rmse": 18.55827034385963,
+      "total_mae": 14.683981084117177
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860943416279508,
+      "margin_mae": 10.871599294036638,
+      "total_rmse": 18.56541446697631,
+      "total_mae": 14.677985972212294
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.860908387409847,
+      "margin_mae": 10.87169448246368,
+      "total_rmse": 18.565490244788627,
+      "total_mae": 14.675106456080686
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860541402891347,
+      "margin_mae": 10.871478435301878,
+      "total_rmse": 18.568173566352645,
+      "total_mae": 14.675967282774092
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.86064135753354,
+      "margin_mae": 10.871481636159892,
+      "total_rmse": 18.569279753784656,
+      "total_mae": 14.677254038316729
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860984867982863,
+      "margin_mae": 10.8715444810746,
+      "total_rmse": 18.569840103999475,
+      "total_mae": 14.683969762495856
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.860442563813322,
+      "margin_mae": 10.8714887354564,
+      "total_rmse": 18.570979329536957,
+      "total_mae": 14.677687883956592
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.86154493228366,
+      "margin_mae": 10.872026077676649,
+      "total_rmse": 18.573140440161048,
+      "total_mae": 14.703788825887745
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.86052847501056,
+      "margin_mae": 10.871442030967295,
+      "total_rmse": 18.573225302335764,
+      "total_mae": 14.676608117589234
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.861533425338735,
+      "margin_mae": 10.871975726690904,
+      "total_rmse": 18.575074165457522,
+      "total_mae": 14.708781287615478
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860633519599688,
+      "margin_mae": 10.871418243269128,
+      "total_rmse": 18.575882943386585,
+      "total_mae": 14.680766136419336
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.86042713241347,
+      "margin_mae": 10.87149242652128,
+      "total_rmse": 18.576412835654633,
+      "total_mae": 14.677720011990113
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.86152805725808,
+      "margin_mae": 10.871947660448383,
+      "total_rmse": 18.57807118835276,
+      "total_mae": 14.713955973280786
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.861329783763736,
+      "margin_mae": 10.871860715521887,
+      "total_rmse": 18.57861051891741,
+      "total_mae": 14.692643555885084
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.861329077645072,
+      "margin_mae": 10.871783463304709,
+      "total_rmse": 18.581055335468655,
+      "total_mae": 14.698735815499854
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.861335532357375,
+      "margin_mae": 10.871736853472475,
+      "total_rmse": 18.58594149265395,
+      "total_mae": 14.706123257074127
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860584907996454,
+      "margin_mae": 10.871437172759999,
+      "total_rmse": 18.58631396080758,
+      "total_mae": 14.686251616783903
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.860996152512111,
+      "margin_mae": 10.871701984578444,
+      "total_rmse": 18.588114523377495,
+      "total_mae": 14.691338810612546
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.860484547790296,
+      "margin_mae": 10.871515384502503,
+      "total_rmse": 18.589256844408794,
+      "total_mae": 14.686736314909464
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.861032126818172,
+      "margin_mae": 10.87160300125633,
+      "total_rmse": 18.589618942763273,
+      "total_mae": 14.697203238586361
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860689717637763,
+      "margin_mae": 10.87139465609072,
+      "total_rmse": 18.59070718816489,
+      "total_mae": 14.692374402723665
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.86107337327631,
+      "margin_mae": 10.871542180588758,
+      "total_rmse": 18.59598218326608,
+      "total_mae": 14.70664375307947
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860327046747845,
+      "margin_mae": 10.871475376788414,
+      "total_rmse": 18.5996317109347,
+      "total_mae": 14.69686157282022
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860450162109947,
+      "margin_mae": 10.87150354093639,
+      "total_rmse": 18.599768807908017,
+      "total_mae": 14.696888044594596
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860226681588303,
+      "margin_mae": 10.871378251127943,
+      "total_rmse": 18.60257944928544,
+      "total_mae": 14.695722490052443
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.860205063993353,
+      "margin_mae": 10.871452098939749,
+      "total_rmse": 18.603242916660115,
+      "total_mae": 14.698633522414127
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860379384799751,
+      "margin_mae": 10.87139751267658,
+      "total_rmse": 18.60324718186236,
+      "total_mae": 14.696910121130824
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.860076973363205,
+      "margin_mae": 10.871370649971713,
+      "total_rmse": 18.607530113081637,
+      "total_mae": 14.69970223009094
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860223248687996,
+      "margin_mae": 10.871337917448521,
+      "total_rmse": 18.61037733645634,
+      "total_mae": 14.70026943403665
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860388822173778,
+      "margin_mae": 10.871345181869234,
+      "total_rmse": 18.611897584586494,
+      "total_mae": 14.70274806404983
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.860062309094308,
+      "margin_mae": 10.87134943821638,
+      "total_rmse": 18.616346296388954,
+      "total_mae": 14.704857726993012
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.861440923977597,
+      "margin_mae": 10.871873475079122,
+      "total_rmse": 18.616944760728632,
+      "total_mae": 14.726416755368945
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.861658308137509,
+      "margin_mae": 10.871989190818354,
+      "total_rmse": 18.617061185422866,
+      "total_mae": 14.740072173659684
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.861646765256264,
+      "margin_mae": 10.87193897531789,
+      "total_rmse": 18.620152074191733,
+      "total_mae": 14.745398801489324
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.86144353741945,
+      "margin_mae": 10.871798201516345,
+      "total_rmse": 18.620841758983612,
+      "total_mae": 14.732814348971205
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860739946867847,
+      "margin_mae": 10.871443938938715,
+      "total_rmse": 18.621723144553055,
+      "total_mae": 14.717544274973282
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.86064022552943,
+      "margin_mae": 10.871553259800269,
+      "total_rmse": 18.622515874604723,
+      "total_mae": 14.713921465038771
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.86163797041954,
+      "margin_mae": 10.87190641106108,
+      "total_rmse": 18.624557969682346,
+      "total_mae": 14.751061617335097
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.861450612404457,
+      "margin_mae": 10.87175060472294,
+      "total_rmse": 18.627178761609137,
+      "total_mae": 14.740355855538919
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860842503711984,
+      "margin_mae": 10.871385812965215,
+      "total_rmse": 18.629699633654,
+      "total_mae": 14.727742916371009
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860302561842305,
+      "margin_mae": 10.871309729895064,
+      "total_rmse": 18.631476832564324,
+      "total_mae": 14.716935892362557
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860477395422851,
+      "margin_mae": 10.871293533702794,
+      "total_rmse": 18.63542758981816,
+      "total_mae": 14.724807928179173
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860365923998675,
+      "margin_mae": 10.87155362387292,
+      "total_rmse": 18.636899748653565,
+      "total_mae": 14.72577124508133
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860244129075905,
+      "margin_mae": 10.87152226976401,
+      "total_rmse": 18.63693696320959,
+      "total_mae": 14.725277590452295
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.86013362411619,
+      "margin_mae": 10.871357490332358,
+      "total_rmse": 18.638135393642692,
+      "total_mae": 14.719971532023958
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860262711120042,
+      "margin_mae": 10.871428411461826,
+      "total_rmse": 18.639238100672962,
+      "total_mae": 14.725096362623978
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860098450586634,
+      "margin_mae": 10.87139268606171,
+      "total_rmse": 18.63934112421669,
+      "total_mae": 14.724128638326922
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.860123719078302,
+      "margin_mae": 10.871492942925357,
+      "total_rmse": 18.64042873737842,
+      "total_mae": 14.727385833338943
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.861194494838047,
+      "margin_mae": 10.871737326044205,
+      "total_rmse": 18.643393198678208,
+      "total_mae": 14.736714494239868
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.859937109917846,
+      "margin_mae": 10.871361958528952,
+      "total_rmse": 18.64451700387752,
+      "total_mae": 14.728346358435735
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860049640867917,
+      "margin_mae": 10.871321632308085,
+      "total_rmse": 18.645297920760452,
+      "total_mae": 14.7274011406917
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860238881918423,
+      "margin_mae": 10.871357110103503,
+      "total_rmse": 18.64536778180302,
+      "total_mae": 14.728679300715907
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.861232421735393,
+      "margin_mae": 10.871638496079788,
+      "total_rmse": 18.648135992251017,
+      "total_mae": 14.745633144850192
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.859865044068826,
+      "margin_mae": 10.871294673122797,
+      "total_rmse": 18.65196618548231,
+      "total_mae": 14.732820015746636
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.861272194508066,
+      "margin_mae": 10.871578987509668,
+      "total_rmse": 18.65751518911633,
+      "total_mae": 14.757152520494799
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860054858635527,
+      "margin_mae": 10.871247378938046,
+      "total_rmse": 18.66050188855956,
+      "total_mae": 14.73835638671603
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.86027082339267,
+      "margin_mae": 10.871275331559529,
+      "total_rmse": 18.66160396984987,
+      "total_mae": 14.742815706319647
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.859846277621376,
+      "margin_mae": 10.871235752865205,
+      "total_rmse": 18.669291919163072,
+      "total_mae": 14.744897471746292
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.861811368421426,
+      "margin_mae": 10.872002971581297,
+      "total_rmse": 18.67621940643511,
+      "total_mae": 14.786128673221755
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.861799149351237,
+      "margin_mae": 10.87195297138395,
+      "total_rmse": 18.679866053374756,
+      "total_mae": 14.79113472444857
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.86178735778168,
+      "margin_mae": 10.871916032706313,
+      "total_rmse": 18.684976273752568,
+      "total_mae": 14.796877727646091
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860581928709811,
+      "margin_mae": 10.87129835712425,
+      "total_rmse": 18.69311741964892,
+      "total_mae": 14.772504079361967
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860199793873516,
+      "margin_mae": 10.871554451113028,
+      "total_rmse": 18.69495799602065,
+      "total_mae": 14.77505510776826
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.86031177497919,
+      "margin_mae": 10.871581431033363,
+      "total_rmse": 18.69499616156909,
+      "total_mae": 14.775829306718737
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.860410922500314,
+      "margin_mae": 10.87140396444744,
+      "total_rmse": 18.695953677671707,
+      "total_mae": 14.769294973207188
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860193445603251,
+      "margin_mae": 10.871451609302007,
+      "total_rmse": 18.69621343771973,
+      "total_mae": 14.775229681980393
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860034372685679,
+      "margin_mae": 10.871412426526785,
+      "total_rmse": 18.696491236933394,
+      "total_mae": 14.774057198287323
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 1.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.860089259223544,
+      "margin_mae": 10.871528197535447,
+      "total_rmse": 18.698006158100274,
+      "total_mae": 14.776292270391334
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.861675609382269,
+      "margin_mae": 10.871920244626569,
+      "total_rmse": 18.70008658511626,
+      "total_mae": 14.79490244957505
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860148681238154,
+      "margin_mae": 10.871372879543324,
+      "total_rmse": 18.700449850951163,
+      "total_mae": 14.77751609929416
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.859957467666572,
+      "margin_mae": 10.871325270858144,
+      "total_rmse": 18.700927601980144,
+      "total_mae": 14.776623024160287
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 2.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.859877981561175,
+      "margin_mae": 10.871375031983485,
+      "total_rmse": 18.701191451603954,
+      "total_mae": 14.777087697597542
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.860224685354082,
+      "margin_mae": 10.87118118597559,
+      "total_rmse": 18.703263370598,
+      "total_mae": 14.775042303668737
+    },
+    {
+      "pace_half_life_days": 30.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860755938562667,
+      "margin_mae": 10.871255934121624,
+      "total_rmse": 18.70428672788228,
+      "total_mae": 14.786488748248486
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.861680425986043,
+      "margin_mae": 10.871849804342437,
+      "total_rmse": 18.705869730672646,
+      "total_mae": 14.803136120031963
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 3.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.859770376501066,
+      "margin_mae": 10.871280716134136,
+      "total_rmse": 18.707185277680114,
+      "total_mae": 14.781364051957041
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860460213716706,
+      "margin_mae": 10.87118519042784,
+      "total_rmse": 18.70924991706552,
+      "total_mae": 14.787212598877376
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.860135177737186,
+      "margin_mae": 10.871274253459884,
+      "total_rmse": 18.711460053675115,
+      "total_mae": 14.786999494341748
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.859901984098656,
+      "margin_mae": 10.87121718194451,
+      "total_rmse": 18.711926166484616,
+      "total_mae": 14.785389252722803
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.861013794458454,
+      "margin_mae": 10.871606280134422,
+      "total_rmse": 18.71223522193088,
+      "total_mae": 14.789384873201579
+    },
+    {
+      "pace_half_life_days": 45.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.859998452937273,
+      "margin_mae": 10.871218115578497,
+      "total_rmse": 18.712868256077883,
+      "total_mae": 14.778660107345328
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.86168582408568,
+      "margin_mae": 10.87180161749404,
+      "total_rmse": 18.713832090706845,
+      "total_mae": 14.812378251406145
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.861109913498215,
+      "margin_mae": 10.871491167639673,
+      "total_rmse": 18.71899301363116,
+      "total_mae": 14.800238557081352
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.859675790033194,
+      "margin_mae": 10.87116612709395,
+      "total_rmse": 18.720811768408705,
+      "total_mae": 14.791893231561286
+    },
+    {
+      "pace_half_life_days": 20.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.86120307071353,
+      "margin_mae": 10.871425072968718,
+      "total_rmse": 18.73367243484542,
+      "total_mae": 14.815873158609204
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.859945115176197,
+      "margin_mae": 10.871082790526732,
+      "total_rmse": 18.741349116059624,
+      "total_mae": 14.810179817884459
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.86022669229458,
+      "margin_mae": 10.871141521222789,
+      "total_rmse": 18.74270587326612,
+      "total_mae": 14.816325146804504
+    },
+    {
+      "pace_half_life_days": 90.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.859675819233061,
+      "margin_mae": 10.871039069543153,
+      "total_rmse": 18.754109939610682,
+      "total_mae": 14.817059195572847
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.861616075916121,
+      "margin_mae": 10.871843433765994,
+      "total_rmse": 18.776194722227718,
+      "total_mae": 14.850644022011465
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.861651955650535,
+      "margin_mae": 10.871749596343275,
+      "total_rmse": 18.78601637033633,
+      "total_mae": 14.86256920345987
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.862082765855336,
+      "margin_mae": 10.872047702524885,
+      "total_rmse": 18.787992817357964,
+      "total_mae": 14.875887155330132
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.862070820529194,
+      "margin_mae": 10.87200063934617,
+      "total_rmse": 18.79217579747666,
+      "total_mae": 14.88068045546785
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 5.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.862056601682438,
+      "margin_mae": 10.871961821187133,
+      "total_rmse": 18.797848082109237,
+      "total_mae": 14.886496174918898
+    },
+    {
+      "pace_half_life_days": 14.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.861684581549678,
+      "margin_mae": 10.8716868382966,
+      "total_rmse": 18.798829706504762,
+      "total_mae": 14.875508261377503
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.862116010407258,
+      "margin_mae": 10.872045294344744,
+      "total_rmse": 18.869318328108136,
+      "total_mae": 14.929762507528121
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.86212128248784,
+      "margin_mae": 10.871980958932003,
+      "total_rmse": 18.87679205815868,
+      "total_mae": 14.937874019921278
+    },
+    {
+      "pace_half_life_days": 10.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.862123023851531,
+      "margin_mae": 10.871932183521366,
+      "total_rmse": 18.88565727202946,
+      "total_mae": 14.946637627538458
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 1.0,
+      "games": 3962,
+      "margin_rmse": 13.862518184269387,
+      "margin_mae": 10.872181458091049,
+      "total_rmse": 18.980918076785088,
+      "total_mae": 15.021230146718205
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.75,
+      "games": 3962,
+      "margin_rmse": 13.86250908444064,
+      "margin_mae": 10.87214039658158,
+      "total_rmse": 18.985358566212724,
+      "total_mae": 15.025629573929677
+    },
+    {
+      "pace_half_life_days": 7.0,
+      "pace_prior_games": 10.0,
+      "pace_carryover": 0.5,
+      "games": 3962,
+      "margin_rmse": 13.862495586793605,
+      "margin_mae": 10.872104313497177,
+      "total_rmse": 18.990933565124223,
+      "total_mae": 15.030415463359805
+    }
+  ]
+}
