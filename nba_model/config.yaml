@@ -239,3 +239,27 @@ backtest:
   seed: 20251021
   calibration_bins: 10
 
+
+# ---------------------------------------------------------------------------
+# Phase 6: daily paper-trading log (src/live/). Read-only: no orders, ever.
+# python -m src.live.daily  (see README, "Phase 6")
+live:
+  log_path: data/live/paper_log.sqlite   # the SQLite log (append-only)
+  export_dir: reports/paper_log          # CSV copy of every table (committed; restores a missing log)
+  lookback: 1                   # availability = players of each team's last N public games (chosen on validate:
+                                #   reports/live_availability.md)
+  # The adjustment groups the forward selection kept (reports/adjustments.md); the coefficients are
+  # refitted on projected availability, walk-forward, on every season before the current one.
+  margin_features: [rest_diff, b2b_home, b2b_away, rapm_diff, rating_diff_pts]
+  total_features: [rapm_total_sum, rating_total_dev_pts, postseason]
+  # Minimum edge for a paper bet (null = decisions are recorded, no bets). Chosen on 2025-26 by the Phase 5
+  # rule with the live model (projected availability): reports/live_availability.md. With projection no
+  # totals threshold had a positive ROI, so totals take no bets.
+  thresholds:
+    winner: 0.10
+    total: null
+  decision_window_hours: [0.1, 6]    # decide at the first run between 6 h and 6 min before tip-off (one run
+                                     #   at ~17:30 New York time covers the evening; thresholds were chosen at 1 h)
+  settle_delay_minutes: 15      # settle a game only after tip-off + this (results come from Kalshi / games)
+  predict_hours_ahead: 36       # games logged in "predictions" (today's and tomorrow's)
+  max_data_lag_hours: 36        # warn when the newest result in the game data is older than this

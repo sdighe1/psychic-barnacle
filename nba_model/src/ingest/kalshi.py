@@ -203,10 +203,21 @@ def select_markets(markets: pd.DataFrame, games: pd.DataFrame, now: pd.Timestamp
         ``role`` in ``home_win`` / ``away_win`` (fallback when the home market is
         missing) / ``over``.
     """
-    cols = ["ticker", "series", "tier", "kind", "role", "strike", "game_id", "tipoff_utc"]
     m = markets[markets["game_id"].notna() & ~markets["void"]]
     m = m.merge(games[["game_id", "tipoff_utc", "home_team", "away_team"]], on="game_id")
     m = m[m["tipoff_utc"] + pd.Timedelta(minutes=settle_delay_minutes) < now]
+    return choose_markets(m, n_total_strikes, strike_offset, batch_minutes)
+
+
+def choose_markets(m: pd.DataFrame, n_total_strikes: int = 3, strike_offset: float = 3.0,
+                   batch_minutes: float = 15.0) -> pd.DataFrame:
+    """The home winner market of each game and the totals strikes of :func:`pick_total_strikes`.
+
+    Args:
+        m: Matched markets joined with ``tipoff_utc, home_team, away_team`` (shared by the backtest and
+            the live log, so both trade the same contracts).
+    """
+    cols = ["ticker", "series", "tier", "kind", "role", "strike", "game_id", "tipoff_utc"]
     out = []
     win = m[m["kind"] == "winner"]
     for gid, g in win.groupby("game_id", sort=False):

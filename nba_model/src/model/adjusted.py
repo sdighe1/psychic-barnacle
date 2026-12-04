@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -94,18 +94,20 @@ EXTRA_COLUMNS = ("players_known", "n_missing_home", "n_missing_away", "rapm_usua
 # --------------------------------------------------------------- features ---
 def build_features(cfg: Config, games: pd.DataFrame, player_games: pd.DataFrame,
                    baseline_pred: pd.DataFrame, team_games: pd.DataFrame | None = None,
-                   rating_params: RatingParams | None = None, stints: pd.DataFrame | None = None) -> pd.DataFrame:
+                   rating_params: RatingParams | None = None, stints: pd.DataFrame | None = None,
+                   appear: Mapping[str, Mapping[str, frozenset[str]]] | None = None) -> pd.DataFrame:
     """Baseline predictions + every candidate feature, one row per game (all pre-game).
 
     Missing-player and player-rating features use who actually played as the availability input (see
-    :mod:`src.features.players`); games without player rows get 0 for the missing-player features and the
+    :mod:`src.features.players`) unless ``appear`` is given (live use: the projection of
+    :mod:`src.live.availability`); games without an entry get 0 for the missing-player features and the
     baseline's rating difference for ``rapm_diff``. Shooting-luck features need ``team_games`` and the
     baseline's ``rating_params``, player ratings need ``stints``; without them they are 0 (never selected).
     The minutes model (when ``player_ratings.minutes_model`` is 1) is fitted on the tune seasons only.
     """
     acfg = cfg["model"].get("adjustments", {})
     rt = rest_travel(games, ScheduleParams.from_config(acfg.get("schedule")))
-    appear = appearances(player_games)
+    appear = appearances(player_games) if appear is None else appear
     mp = missing_player_features(games, player_games, appear, PlayerParams.from_config(acfg.get("players")))
     f = (baseline_pred.merge(rt, on="game_id", how="left").merge(mp, on="game_id", how="left")
          .merge(game_context(games), on="game_id", how="left"))

@@ -8,3 +8,5 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 .venv/
+# The working paper-trading log; its CSV copy is committed under reports/paper_log/.
+data/live/*

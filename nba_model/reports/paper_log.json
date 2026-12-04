@@ -1,0 +1,30 @@
+{
+  "last_run": {
+    "run_id": "20261204T120150Z",
+    "started_utc": "2026-12-04T12:01:50.670029+00:00",
+    "as_of_utc": "2026-12-04T12:01:50.670029+00:00",
+    "data_through_utc": "2026-12-02T08:00:00+00:00",
+    "data_lag_hours": 52.03074167472222,
+    "git_sha": "9a9a75f942bddc364c28da67752cbb72a990a230",
+    "config_sha256": "dc1a670b910d71a621c293b314252c75ddb2ac6ee2683d006d4b8a8380829abc",
+    "fit_on": "2021-22, 2022-23, 2023-24, 2024-25, 2025-26",
+    "lookback": 1,
+    "thresholds": "{\"winner\": 0.1, \"total\": null}",
+    "decision_window": "[0.1, 6.0]",
+    "offline": 0,
+    "notes": "game data lags: last result 52 h before the run; 14 game(s) played but not yet in the data (2026-12-02, 2026-12-03): ratings miss them; settled from Kalshi",
+    "finished_utc": "2026-12-04T12:02:57.959882+00:00",
+    "games_predicted": 2,
+    "contracts_quoted": 8,
+    "new_decisions": 0,
+    "new_bets": 0,
+    "settled_now": 0
+  },
+  "summary": {
+    "runs": 1,
+    "decisions": 0,
+    "first_run_utc": "2026-12-04T12:01:50.670029+00:00",
+    "last_run_utc": "2026-12-04T12:01:50.670029+00:00",
+    "by_market": {}
+  }
+}

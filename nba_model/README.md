@@ -20,7 +20,7 @@ closing lines, and measure closing-line value with **paper trades only**.
 | 4c | Player ratings from play-by-play (RAPM); team strength from who plays | **done** |
 | 4d | Minutes model, scoring ratings for totals, shooting-luck adjustment in the ratings, totals drift | **done** |
 | — | Final holdout run (`--stage backtest --final`, once) | **done** 2026-12-04 (311 games) |
-| 6 | Daily paper-trading log | next |
+| 6 | Daily paper-trading log (read-only): projected line-ups, live Kalshi quotes, SQLite log, settlement, running summary | **done** |
 
 ## Setup
 
@@ -51,11 +51,13 @@ python -m src.build --stage backtest                 # backtest vs Kalshi + repo
 python -m src.build --stage backtest --final         # ONCE, at the very end: also score the holdout season
 python -m src.build --stage tune                     # grid-search rating hyperparameters (~5 min)
 python -m src.build --stage tune_rapm                # coordinate search of player-rating settings (Phase 4c/4d, ~15 min)
+python -m src.build --stage live_eval                # Phase 6: cost of projected line-ups, live thresholds (~25 min)
+python -m src.live.daily                             # Phase 6: the daily paper-trading log (read-only)
 ```
 
 `--stage all` (the default) runs ingest → process → report → markets → model → adjust → backtest
 (never `--final`).
-`tune` and `tune_rapm` are run on their own; their best values are copied into `config.yaml`.
+`tune`, `tune_rapm` and `live_eval` are run on their own; their results are copied into `config.yaml`.
 
 Game data takes ~1 minute on first run (21 files, ~10 MB) and ~2 seconds
 afterwards. Play-by-play adds 7 files (~125 MB); turning it into stints takes ~10 s per
@@ -96,7 +98,8 @@ Run tests with `pytest` (from `nba_model/`).
 | `model.adjustments.minutes.*` | Phase 4d minutes model: half-lives of the long / short minutes averages, start rate and team share; `usual_min_minutes` for "usual rotation player". |
 | `model.adjustments.totals_drift.*` | Phase 4d recent totals bias: `half_life_days` (7), `prior_games` (20) of zero error it is shrunk toward. |
 | `model.tuning.*` | Grids for `--stage tune`; `player_ratings_grid` for `--stage tune_rapm`. |
-| `backtest.*` | Phase 5: decision snapshot (`t1h`), markets, contracts per bet, edge thresholds, quote filters (spread, age, price range), `min_bets` for choosing a threshold, bootstrap draws, seed. |
+| `backtest.*` | Phase 5: decision snapshot (`t1h`), markets, contracts per bet, edge thresholds, quote filters (spread, age, price range), `min_bets` for choosing a threshold, bootstrap draws, seed. Phase 6 uses the same contracts, quote filters, fees and bootstrap. |
+| `live.*` | Phase 6: log path and CSV export folder, `lookback` (line-up projection), the kept feature lists, `thresholds` per market (`null` = no bets), `decision_window_hours`, `settle_delay_minutes`, `predict_hours_ahead`, `max_data_lag_hours`. |
 
 ## Data sources
 
@@ -316,6 +319,12 @@ and unresolved Cup bracket slots).
   that its own predictions don't move but the next season's do. Another changes every
   holdout outcome and checks that the whole backtest report and bet list are
   identical. Only `--stage backtest --final` scores the holdout.
+* Phase 6 (live): the one same-game input, **who appears**, is no longer taken from who played. It is
+  projected from the team's last game public before tip-off (tests scramble the game's own and later
+  player rows, and delay a result past the next tip-off). Every run first cuts the data to what was
+  public at its as-of time (`as_of`). A test swaps the scores of every later game and checks that the
+  live predictions are identical. A decision is written once, at the first run inside the window, and is
+  never changed; its closing price comes from candles ending at or before tip-off.
 
 ## Baseline rating model (Phase 3)
 
@@ -772,7 +781,8 @@ zero, negative closing-line value after fees and a half-season check that loses.
 Kalshi on 2026-27 and paper-trades those two thresholds; see
 [Final holdout result](#final-holdout-result-2026-27): the bets lost 3.9% with negative CLV after fees.
 What could still help is real pre-game injury reports, which would also remove the lookahead
-advantage (Phase 6 logs them live).
+advantage. Phase 6 has no injury feed; it projects availability from recent games, and on 2025-26
+that costs about 0.012 in log loss ([Daily paper-trading log](#daily-paper-trading-log-phase-6)).
 
 **`backtest_predictions`** / **`backtest_bets`** (`data/processed/`):
 * `backtest_predictions`: walk-forward pre-game predictions per game, with `players_margin`
@@ -829,6 +839,122 @@ Coefficients and σ were refitted on 2021-22 … 2025-26.
 about 0.005–0.02 log loss of Kalshi. It does not beat the price an hour before tip-off, and nothing
 here survives Kalshi's taker fee. The holdout is now used: any further model change must be judged
 on new games (Phase 6), not on 2026-27 so far.
+
+## Daily paper-trading log (Phase 6)
+
+**Read-only.** The daily script reads public market data with `GET` requests and writes to a local
+SQLite file. There is no code that can place, amend or cancel an order (a test scans `src/` for
+non-GET requests and trading endpoints).
+
+```bash
+python -m src.live.daily                 # update data, predict, read quotes, decide, settle, report
+python -m src.live.daily --no-update     # skip the game-data download and rebuild (~2 min saved)
+python -m src.live.daily --offline       # no network: stored quotes and results only
+python -m src.live.daily --now 2026-12-04T22:30:00Z   # replay a past time from stored data only
+```
+
+Each run:
+
+1. **Updates game data and ratings through last night.** The open season's raw files are
+   re-downloaded when older than 12 h and the processed tables rebuilt (the `src.build` steps). The
+   ratings are recomputed as of each tip-off as always. The run records `data_through_utc` (the newest
+   result in the data) and notes games that were played but are not in the data yet.
+2. **Predicts today's and tomorrow's games** (tip-off within `predict_hours_ahead`, 36 h). The model is the
+   Phase 4 model with the groups the forward selection kept (`live.margin_features` /
+   `live.total_features`). Its coefficients, σ and `total_sd` are fitted on 2021-22 … 2025-26, the
+   backtest's walk-forward fit for the current season. Line-ups are **projected** (below).
+3. **Reads the current Kalshi quotes**: `GET /markets?series_ticker=…&status=open` for both series. Each
+   response is stored untouched under `data/raw/kalshi_live/<series>/<UTC time>.json.gz`. The contracts
+   are the backtest's: the home team's winner market, and the three totals strikes around the centre
+   of the ladder as first listed.
+4. **Records decisions and paper trades, with a timestamp.** A game and market is decided at the
+   **first run inside the decision window** (`decision_window_hours`, default 6 h to 6 min before
+   tip-off) that has a usable quote (two-sided, spread ≤ 5c, price 5c–95c). The side with the largest
+   edge after the taker fee is recorded. It is a **paper bet** (100 contracts at the ask, or at
+   `1 − bid` for NO) if the edge reaches the market's threshold. Later runs never change a decision,
+   so running the script several times a day is safe.
+5. **After games finish, records the closing price and the result.** The closing quote is the last
+   1-minute candle before the scheduled tip-off, the same candle file and rule as the backtest. The
+   result is Kalshi's settlement of that contract; when Kalshi has not settled yet, the games table is
+   used, and the source is recorded. Each decision gets win, profit, CLV (closing mid of the side minus
+   the price paid), CLV after the fee, and the move since the decision.
+6. **Writes the running summary.** `reports/paper_log.md` / `.json` hold, per market and overall: bets,
+   settled and pending bets, staked, profit, **ROI with a 95% bootstrap interval**, win rate, average
+   edge, **CLV** before and after fees, and the share of bets the market moved toward. They also
+   score the model against the Kalshi mid on settled winner decisions (log loss), and every settled
+   decision at each backtest threshold as if it had been a bet. `reports/paper_trades.csv` lists every
+   decision.
+
+**The log** (`data/live/paper_log.sqlite`, `live.log_path`) has six tables. Rows are only ever inserted,
+never updated or deleted:
+
+| table | one row per | holds |
+|---|---|---|
+| `runs` | run | as-of time, data freshness, git commit, config hash, training seasons, thresholds, decision window, notes |
+| `predictions` | run × game | margin, total, home win probability, σ, `total_sd`, hours to tip-off, projected line-up sizes |
+| `quotes` | run × contract | bid, ask, mid, last price, volume, open interest |
+| `decisions` | game × market (unique) | side, model probability, price, fee, edge, threshold, bet (0/1), stake, hours to tip-off |
+| `settlements` | decision | result and its source, void flag, win, profit, closing mid, CLV, CLV after fees, move |
+| `outcomes` | game | final score once it reaches the games table |
+
+**Persistence.** Every run also exports each table to `reports/paper_log/*.csv`, which is committed.
+If the SQLite file is missing (a fresh clone or a new cloud container), the next run rebuilds it from
+that export first, so the log survives as long as the CSVs are committed after each run.
+
+**Scheduling.** The thresholds were chosen on prices about 1 h before tip-off. With one run a day, run
+it in the late afternoon Eastern time, before the first tip-off: the evening's games are then decided
+1–5 h ahead. A morning run logs predictions and quotes but decides nothing, since tip-off is more than
+6 h away. An example crontab line (17:30 New York time, UTC machine clock in winter):
+
+```
+30 22 * * *  cd /path/to/nba_model && python -m src.live.daily >> data/live/daily.log 2>&1
+```
+
+To decide closer to tip-off, run it hourly and narrow `decision_window_hours` (e.g. `[0.1, 1.5]`).
+Each decision records `hours_to_tip`, so the two timings can be compared later.
+
+### Projected line-ups (no injury feed)
+
+The backtests used **who actually played** as pre-game availability. Live, that is not known before
+tip-off. The free injury sources (ESPN's API, the NBA's injury-report PDFs) are not reachable from
+this environment, and adding one is your call. So the daily log projects line-ups from games already
+public at tip-off: **the players who appeared for the team in its last N games and have not since
+played for another team** (`src/live/availability.py`, `live.lookback`).
+
+`python -m src.build --stage live_eval` measures the cost (`reports/live_availability.md`). The kept
+groups are refitted on the projected features, walk-forward. N is chosen on **validate**, and the holdout
+is not read:
+
+| availability | validate log loss | 2025-26 log loss (Kalshi 1h: 0.5771) | model given the 1h price | 2025-26 total MAE (Kalshi 1h: 14.50) |
+|---|---|---|---|---|
+| who actually played (backtests) | 0.5924 | 0.5826 | +0.24 ± 0.22 | 14.72 |
+| **last game (N = 1, chosen)** | **0.6003** | **0.5948** | **+0.00 ± 0.17** | **14.81** |
+| last 2 / 3 / 5 games | 0.6010 / 0.6036 / 0.6045 | 0.5979 / 0.5989 / 0.5987 | −0.13 / −0.16 / −0.11 | 14.81 / 14.84 / 14.84 |
+
+Projection from the last game misses about 1.5 players per team-game each way (in, but projected out;
+out, but projected in). It costs about 0.012 in log loss on 2025-26. With it, the model adds
+nothing to the 1h price.
+
+**Thresholds for the live log** follow the Phase 5 rule (best ROI with ≥ 100 bets on 2025-26, only
+if positive), applied to the model that runs live:
+
+* **winners: edge ≥ 0.10.** On 2025-26: 181 bets, +6.5% ROI (95% CI −13% … +26%), CLV −0.54c before
+  fees and −1.94c after.
+* **totals: no bets** (`null`). No threshold had a positive ROI on 2025-26. Decisions are still
+  recorded and settled, so the summary's all-decisions table shows how any threshold would have done.
+
+The backtest gives no reason to expect a profit: the interval for winners spans zero and CLV is negative.
+The log measures this on new games, at prices the model did not see.
+
+**Limits.**
+
+* The game data comes from the ESPN mirror, which lags. On 2026-12-04 its last result was from
+  Dec 1, so the Dec 2–3 games were missing. Ratings and line-ups then miss those games; the run
+  notes it, and settlement falls back to Kalshi's result.
+* Tip-off times come from the schedule. Kalshi's `occurrence_datetime` is tip-off + 3 h on 674 of 680
+  past winner markets, so a run notes any game where the two disagree by more than 30 minutes.
+* A game postponed beyond Kalshi's 48 h rule settles at a "fair price". The log marks it void and
+  refunds the stake, which approximates that.
 
 ## Data quality
 
@@ -905,7 +1031,8 @@ nba_model/
   data/raw/            untouched downloads + manifest.jsonl (sha256, url, time)  [git-ignored]
   data/processed/      parquet tables + _build.json                              [git-ignored]
   reports/             data-quality, market-data, baseline-model, tuning, adjustment and backtest
-                       reports; figures/ holds the backtest charts (committed)
+                       reports; figures/ holds the backtest charts; paper_log.* and paper_log/ hold the
+                       daily log's summary and its CSV copy (committed)
   src/build.py         one-command rebuild
   src/core/            config, seasons, teams, venues, polite HTTP, raw cache, as-of view, leak checker
   src/ingest/          schema, sdv (ESPN mirror), pbp (play-by-play -> stints), nba_stats (nba_api), tables, quality,
@@ -919,7 +1046,9 @@ nba_model/
   src/model/           baseline (win prob, tuning, evaluation, report),
                        adjusted (one-group-at-a-time selection, fit, report)
   src/backtest/        strategy (bets, fees, CLV, ROI CI), backtest (walk-forward, comparisons), report
-  src/live/            (phase 6)
+  src/live/            availability (projected line-ups + their evaluation), quotes (live Kalshi, read-only),
+                       paperlog (SQLite log, CSV export / restore), daily (the daily run and its report)
+  data/live/           paper_log.sqlite (the working log)                       [git-ignored]
   notebooks/           exploration only
   tests/               pytest (synthetic fixtures; no network)
 ```
