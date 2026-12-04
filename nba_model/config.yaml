@@ -172,13 +172,13 @@ model:
       prior_attempts: 2000      # league 3P% / FT% = season to date + this many attempts at last season's rate
       initial_fg3_pct: 0.36     # first season's prior only
       initial_ft_pct: 0.78
-    player_ratings:             # Phase 4c (src/features/player_ratings.py): RAPM from play-by-play stints
-      half_life_days: 730       # older stints count half after this long
+    player_ratings:             # Phase 4c (src/features/player_ratings.py): RAPM from play-by-play stints; values from --stage tune_rapm
+      half_life_days: 365       # older stints count half after this long
       ridge: 25                 # pull toward the prior, in full games of on-court time
       hca_ridge: 1
-      rotation_min_minutes: 10  # players expected to play less are left out (they mostly appear in blowouts)
+      rotation_min_minutes: 14  # players expected to play less are left out (they mostly appear in blowouts)
       minutes_half_life_days: 30
-      replacement_rating: -4    # margin per 48 of minutes no known rotation player covers
+      replacement_rating: -3    # margin per 48 of minutes no known rotation player covers
       share_half_life_days: 60  # usual lineup (for the who-is-in-or-out split)
       box_prior_scale: 0.5      # prior mean = this x box-score value per 48 (Game Score); 0 = pull toward 0
       box_prior_minutes: 250    # ... shrunk toward average by this many minutes

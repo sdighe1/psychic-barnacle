@@ -61,15 +61,15 @@ AWAY = [f"a{i}" for i in range(1, 6)]
 class RapmParams:
     """``model.adjustments.player_ratings`` in ``config.yaml``."""
 
-    half_life_days: float = 730.0
-    ridge: float = 12.0
+    half_life_days: float = 365.0
+    ridge: float = 25.0
     hca_ridge: float = 1.0
-    rotation_min_minutes: float = 10.0
+    rotation_min_minutes: float = 14.0
     minutes_half_life_days: float = 30.0
-    replacement_rating: float = -4.0
+    replacement_rating: float = -3.0
     share_half_life_days: float = 60.0
-    box_prior_scale: float = 0.0
-    box_prior_minutes: float = 500.0
+    box_prior_scale: float = 0.5
+    box_prior_minutes: float = 250.0
     box_half_life_days: float = 365.0
 
     @classmethod
