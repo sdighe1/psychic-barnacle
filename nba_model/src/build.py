@@ -254,7 +254,7 @@ def tune_rapm_stage(cfg: Config) -> Path:
           "`model.adjustments.player_ratings`; criterion `cv_rmse_blend` = leave-one-season-out RMSE of "
           "`margin ~ baseline margin + rapm_diff + home site` across the tune seasons; for the scoring-rating "
           f"settings ({', '.join(player_ratings.TOTAL_PARAMS)}) `cv_rmse_total` = the same for the baseline's "
-          "total error on `rapm_total_sum + rating_total_dev_pts`.", "",
+          "total error on `rapm_total_sum + rating_total_dev_pts + total_bias_recent`.", "",
           f"Best: `{res['best']}` (cv_rmse_blend {res['best_cv_rmse_blend']:.4f}, cv_rmse_total "
           f"{res['best_cv_rmse_total']:.4f}); current config: `{current.__dict__}`.",
           "", baseline._md(ev.head(30), "{:.6g}")]

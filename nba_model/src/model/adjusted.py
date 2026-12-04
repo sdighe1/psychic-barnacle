@@ -85,8 +85,8 @@ GROUPS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
 VARIANTS = {"player_ratings": ("player_ratings", "player_ratings_blend"),
             "player_totals": ("player_totals", "player_totals_blend"),
             "players": ("players_box", "players_pm", "players_both"), "shot_luck": ("shot_luck", "shot_luck_split")}
-DEFAULT_ORDER = ("rest", "travel", "player_ratings", "player_totals", "players", "postseason", "shot_luck",
-                 "totals_drift", "altitude", "scale")
+DEFAULT_ORDER = ("rest", "travel", "totals_drift", "player_ratings", "player_totals", "players", "postseason",
+                 "shot_luck", "altitude", "scale")
 EXTRA_COLUMNS = ("players_known", "n_missing_home", "n_missing_away", "rapm_usual_diff", "rapm_avail_diff",
                  "rapm_known", "rapm_total_home", "rapm_total_away")
 

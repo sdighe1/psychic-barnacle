@@ -18,6 +18,7 @@ closing lines, and measure closing-line value with **paper trades only**.
 | 4 | Adjustments: rest/back-to-backs, travel, missing players; 4b: postseason, shooting luck, altitude | **done** |
 | 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | **done** (holdout still sealed) |
 | 4c | Player ratings from play-by-play (RAPM); team strength from who plays | **done** |
+| 4d | Minutes model, scoring ratings for totals, shooting-luck adjustment in the ratings, totals drift | **done** |
 | — | Final holdout run (`--stage backtest --final`, once) | next |
 | 6 | Daily paper-trading log | — |
 
@@ -49,7 +50,7 @@ python -m src.build --stage adjust                   # adjustments incl. player 
 python -m src.build --stage backtest                 # backtest vs Kalshi + report (Phase 5, ~45 s; holdout not read)
 python -m src.build --stage backtest --final         # ONCE, at the very end: also score the holdout season
 python -m src.build --stage tune                     # grid-search rating hyperparameters (~5 min)
-python -m src.build --stage tune_rapm                # coordinate search of player-rating settings (Phase 4c, ~15 min)
+python -m src.build --stage tune_rapm                # coordinate search of player-rating settings (Phase 4c/4d, ~15 min)
 ```
 
 `--stage all` (the default) runs ingest → process → report → markets → model → adjust → backtest
@@ -86,12 +87,14 @@ Run tests with `pytest` (from `nba_model/`).
 | `model.splits` | Seasons by role: `burn_in` 2020-21, `tune` 2021-22 → 2023-24, `validate` 2024-25, `market_validate` 2025-26 (strategy settings), `holdout` 2026-27 (sealed). |
 | `model.ratings.*` | Rating hyperparameters: `half_life_days` (decay), `prior_games` (preseason blend weight), `carryover`, the same three for pace, prior weights for the home edge / league average, first-season priors. |
 | `model.win_prob.sigma_method` | `probit` (default) or `residual`: how σ in `Φ(margin/σ)` is fitted on the tune seasons. |
-| `model.adjustments.order` | Order in which feature groups are tried: `rest`, `travel`, `player_ratings` (alone / blended with the team ratings), `players` (box / plus-minus / both variants), `postseason`, `shot_luck` (one / split offense-defense variants), `altitude`, `scale`. |
+| `model.adjustments.order` | Order in which feature groups are tried: `rest`, `travel`, `player_ratings` (alone / blended with the team ratings), `player_totals` (Phase 4d; alone / blended), `players` (box / plus-minus / both variants), `postseason`, `shot_luck` (one / split offense-defense variants), `totals_drift` (Phase 4d), `altitude`, `scale`. |
 | `model.adjustments.min_logloss_gain` / `min_total_rmse_gain` | A group is kept only if it improves both CV and validate log loss by ≥ 0.0005 (totals: both total RMSEs by ≥ 0.01). |
 | `model.adjustments.schedule.*` | `rest_cap` (days of rest counted, 3), `travel_window_days` (a trip counts only if the previous game was this recent, 3). |
 | `model.adjustments.shot_luck.*` | League 3P% / FT% used to measure shooting luck: season to date plus `prior_attempts` (2000) at last season's rate; first-season priors. |
 | `model.adjustments.players.*` | Rotation threshold (12 expected min), half-lives for a player's share of games (60 d), minutes (30 d) and value (365 d), value shrinkage (300 prior minutes). |
-| `model.adjustments.player_ratings.*` | Phase 4c RAPM: stint decay (`half_life_days`), `ridge` (in full games), box-score prior (`box_prior_scale`, `box_prior_minutes`, `box_half_life_days`), rotation cut, expected-minutes half-life, `replacement_rating` for uncovered minutes, usual-lineup share half-life. |
+| `model.adjustments.player_ratings.*` | Phase 4c RAPM: stint decay (`half_life_days`), `ridge` (in full games), box-score prior (`box_prior_scale`, `box_prior_minutes`, `box_half_life_days`), rotation cut, expected-minutes half-life, `replacement_rating` for uncovered minutes, usual-lineup share half-life. Phase 4d: `luck_weight` / `luck_weight_total` (share of 3P / FT shooting luck taken out of each stint's margin / total), `ridge_total` (scoring ratings), `half_life_total_days` (their own stint decay), `league_prior_attempts`, `minutes_model` (1 = expected minutes from the minutes model). |
+| `model.adjustments.minutes.*` | Phase 4d minutes model: half-lives of the long / short minutes averages, start rate and team share; `usual_min_minutes` for "usual rotation player". |
+| `model.adjustments.totals_drift.*` | Phase 4d recent totals bias: `half_life_days` (7), `prior_games` (20) of zero error it is shrunk toward. |
 | `model.tuning.*` | Grids for `--stage tune`; `player_ratings_grid` for `--stage tune_rapm`. |
 | `backtest.*` | Phase 5: decision snapshot (`t1h`), markets, contracts per bet, edge thresholds, quote filters (spread, age, price range), `min_bets` for choosing a threshold, bootstrap draws, seed. |
 
@@ -238,7 +241,7 @@ flags, venue).
 **`stints`** (Phase 4c, from play-by-play; `src/ingest/pbp.py`) — one row per stretch with the
 same ten players on the court: `game_id`, `period`, `start_s`/`end_s`/`seconds` (game clock),
 `home_pts`, `away_pts`, home players `h1`–`h5`, away players `a1`–`a5` (ESPN athlete ids, as in
-`player_games`). ESPN logs substitutions but not who starts a period, so period 1 uses the box-score
+`player_games`), and (Phase 4d) each side's 3-point and free-throw attempts and makes `h_fg3a` … `a_ftm`. ESPN logs substitutions but not who starts a period, so period 1 uses the box-score
 starters and later periods are inferred from who appears in the period before being subbed in
 (technical fouls and coach's challenges ignored), topped up from the previous period's lineup.
 Events are ordered by the game clock (ESPN's sequence numbers are not always chronological). A period
@@ -246,6 +249,12 @@ whose lineup can't be tracked is dropped. **`stints_qa`**: per game, the share o
 valid 5-on-5 lineup and the mean gap between each player's stint minutes and his box-score minutes.
 On 2020-21 → 2026-27 (8,086 games, 490k stints): 99.86% of game time is covered, the median
 minutes gap is 0.25 min, and in full games the stint points reproduce the final score in 99.8%.
+Shot counts: free-throw attempts match the box score in 99%+ of fully tracked games. ESPN fills
+`points_attempted` only from 2024-25 on (3PA then match in 98%). Earlier, made threes are exact
+(3 points scored) and missed ones are read from the text ("26-foot") or the shot location, which
+puts a game's 3PA within 2 of the box score in 85–94% of games. From 2025-26 the box score books
+end-of-quarter heaves as team attempts, so the play-by-play has about one more 3PA per game than
+the players' rows.
 
 **`dropped`** — games excluded during ingest, with reason (preseason, All-Star /
 Rising Stars, postponed placeholders — the replayed game has its own id —
@@ -291,6 +300,12 @@ and unresolved Cup bracket slots).
   checks that all earlier features are unchanged (and later ones do change); the tuning stage
   never computes seasons after the last tune season, and a test checks that scrambling a later
   season leaves its score unchanged.
+* Phase 4d: the league 3P% / FT% used for the luck adjustment of a game's stints come from games
+  whose results were public no later than its own (a test scrambles later shooting). The minutes
+  model's inputs come from earlier games plus who appears today (a test scrambles later minutes and
+  starts); its coefficients are fitted on the tune seasons only. The recent totals bias reads final
+  scores of regular-season games public before tip-off, never the `total` outcome column the model
+  is fitted on (tests scramble later scores and playoff scores).
 * Holdout seasons are predicted but never evaluated. A test changes every
   holdout outcome and checks that σ, the tuning result and the report are
   unchanged. Phase 4 blanks holdout outcomes before any fitting, and a test checks
@@ -365,8 +380,9 @@ gap (see below). The holdout seasons are not evaluated yet.
 
 ## Adjustments (Phase 4 and 4b)
 
-*Phase 4c added the `player_ratings` group, which replaced the missing-player margin features; see
-[Player ratings](#player-ratings-from-play-by-play-phase-4c) for the current selection. This section
+*Phase 4c added the `player_ratings` group, which replaced the missing-player margin features; Phase 4d
+added scoring ratings for totals, which replaced the missing-player totals features; see
+[Phase 4d](#minutes-scoring-ratings-and-shooting-luck-phase-4d) for the current selection. This section
 records Phase 4 and 4b as they were run.*
 
 Feature groups are added **one at a time** on top of the baseline. Each is kept
@@ -573,6 +589,103 @@ of `margin/σ`, chosen with hindsight on each season itself, would lower log los
 No fix was added. The model's bets lean to underdogs because it disagrees with the market, not
 because of the scale.
 
+## Minutes, scoring ratings and shooting luck (Phase 4d)
+
+Code: `src/features/minutes.py` (minutes model), `src/features/player_ratings.py` (luck adjustment,
+scoring ratings), `src/features/drift.py` (recent totals bias), groups `player_totals` and
+`totals_drift` in `src/model/adjusted.py`. All choices were made on the tune and validate seasons.
+
+**Shooting luck in the player ratings** (`luck_weight`). The parser now counts each side's 3-point and
+free-throw attempts and makes per stint. A side's luck is `3 × (3PM − 3PA × league 3P%) + (FTM − FTA ×
+league FT%)`, with league rates from games already public. A stint's margin is reduced by `luck_weight ×
+(home luck − away luck)` before the ratings are fitted. Tuning criterion (lower is better; Phase 4c: 13.473):
+weight 0 → 13.473, 0.25 → 13.460, **0.5 → 13.456**, 0.75 → 13.462, 1 → 13.480. Taking out half of the
+luck works best; some of the 3-point "luck" is skill (good shooters, open looks).
+
+**Scoring ratings for totals** (`rapm_total_sum`). A second ridge fit on the same stints: the stint's
+total points per 48 minutes on all ten players (+1 each) plus a league level. A player's scoring
+rating is the points per 48 he adds to the game total, offense and defense together. That is the
+sum of the usual offensive / defensive split (the margin ratings are their difference). The ratings
+are per 48 minutes, not per 100 possessions, so a fast team's players carry its pace. Team scoring
+uses the same 240-minute formula as the margin ratings (uncovered minutes at 0); `rapm_total_sum` = home + away.
+Its own settings are tuned on the baseline's total error, with the recent totals bias as a control,
+so the league level does not swamp the team part across seasons:
+
+| setting | values tried | chosen | tune CV total RMSE |
+|---|---|---|---|
+| luck taken out of the totals (`luck_weight_total`) | 0, 0.25, 0.5, 0.75, 1 | **1** | 18.39 (0) → 18.18 |
+| half-life (`half_life_total_days`) | 45, 60, 90, 120, 240, 730 | **90 days** | 18.35 (730), 18.19 (45) → 18.18 |
+| ridge (`ridge_total`) | 3, 5, 10, 25, 50 (1 and 2 checked by hand: 18.20, 18.18) | **3** | 18.32 (50) → 18.18 |
+
+Recent drift alone scores 18.40 on the same criterion. Scoring levels move faster than team quality,
+so the scoring ratings forget faster (90 days vs 730), and shooting luck is pure noise for totals.
+
+**Minutes model** (`minutes_model`, not used). A linear model of a player's minutes from his long and short
+averages, last game, start rate, games missed (players coming back play less), first game for a new
+team, and minutes of usual rotation players not appearing today, which go mostly to bench players
+(coefficients fitted on the tune seasons). It predicts minutes better than the decayed average:
+
+| mean absolute error, minutes | all player-games | returning from an absence |
+|---|---|---|
+| decayed average (Phase 4c), 2024-25 | 5.10 | 5.38 |
+| minutes model, 2024-25 | **4.72** | **4.91** |
+
+It does **not** improve the team strength: margin criterion 13.490 vs 13.456 at the same settings, and
+the best of seven rotation-cut / replacement variants is 13.473. Better minutes for every player
+who plays do not make a better rating of the team. The decayed average of minutes **when playing**
+already weights players the right way, and the replacement fill covers the missing minutes. It
+stays in the code, switched off.
+
+**Totals drift** (`total_bias_recent`, not kept). The decayed recent error of the baseline's total
+(7-day half-life, shrunk by 20 games of zero error; regular season only). It fixes the in-season
+swings on the tune seasons (CV total RMSE 18.55 → 18.40) but not 2024-25 (18.22 → 18.21, short of the
+0.01 rule). The scoring ratings, with their 90-day memory, now carry part of that level shift.
+
+**Selection** (`reports/adjustments.md`; `totals_drift` tried before the player groups so the
+level correction is judged first):
+
+| step | CV log loss | validate log loss | CV / validate total RMSE | result |
+|---|---|---|---|---|
+| baseline | 0.6320 | 0.6090 | 18.55 / 18.22 | |
+| + rest | 0.6292 | 0.6044 | 18.54 / 18.27 | margin kept |
+| + totals drift | — | — | 18.40 / 18.21 | dropped (validate gain < 0.01) |
+| + player ratings, blended | 0.6101 | 0.5924 | — | **kept** |
+| + scoring ratings, added | — | — | 18.50 / 18.15 | variant not chosen |
+| + scoring ratings, blended with the team ratings' total | — | — | 18.31 / 17.94 | **totals kept** |
+| + missing players (box) | 0.6098 | 0.5925 | 18.32 / 17.93 | dropped |
+| + postseason | 0.6102 | 0.5927 | 18.17 / 17.90 | **totals kept** |
+| + shooting luck (team level), altitude, scale | | | | dropped |
+
+* **Coefficients:** margin `rapm_diff` 0.66 (0.04), `rating_diff_pts` −0.58 (0.06). Totals:
+  `rapm_total_sum` 0.64 (0.06), the team ratings' part of the total −0.60 (0.06), so the total's
+  team part is now mostly the players'; postseason −8.3.
+* The missing-player totals features (kept in 4c) are no longer needed: the scoring ratings of
+  who plays already price missing scorers.
+
+**Results** (Phase 4c model → Phase 4d model):
+
+| | log loss | margin RMSE | total RMSE |
+|---|---|---|---|
+| tune, leave-one-season-out CV | 0.6108 → **0.6101** | 13.45 → 13.44 | 18.39 → **18.17** |
+| validate 2024-25 | 0.5931 → **0.5924** | 13.97 → 13.94 | 18.09 → **17.90** |
+| 2025-26, walk-forward | 0.5855 → **0.5826** (1,308 Kalshi-priced games) | 14.22 → 14.14 | 18.66 → **18.48** |
+
+On 2025-26 against the market (`reports/backtest.md`):
+
+* **Winners.** Model 0.5826 vs Kalshi 24h 0.5872, 6h 0.5808, 1h 0.5771, close 0.5766; sportsbook
+  close 0.5786. The gap to the 1h price narrows from 0.0084 to 0.0055. Information test (model given
+  the 1h price): 0.24 ± 0.22, up from 0.03 ± 0.24 but still not significant.
+* **Totals.** Mean absolute error: model 14.72 (4c: 14.81), Kalshi 1h 14.50, sportsbook close 14.50.
+* **Threshold rule** (fixed in Phase 5): it now picks thresholds. Winners: edge ≥ 0.075, 140 bets,
+  ROI +0.5% (95% CI −21% … +21%), closing-line value after fees −0.9c per contract. Totals: edge ≥
+  0.075, 313 bets, +8.0% (−3.6% … +19.6%), CLV after fees −1.6c. Neither interval excludes zero, and
+  the prices did not move toward the bets by more than the fee. The half-season check still turns
+  every in-sample best into a loss on the other half: winners +0.3% → −6.1% and +10.9% → −9.6%;
+  totals no bets, and +43% → −17%.
+* **Late moves.** The 1h→close move tracks the who-is-in-or-out part at 0.118 ± 0.008, unchanged.
+  In quiet games (382) the market drifts toward the model by 0.042 ± 0.012 per unit of disagreement
+  (4c: 0.036).
+
 ## Backtest against the market (Phase 5)
 
 Code: `src/backtest/strategy.py` (bets, fees, CLV, ROI interval), `src/backtest/backtest.py`
@@ -602,7 +715,7 @@ still fitted on 2021-22 → 2023-24, with its choices made on 2024-25.
 * **Threshold rule:** the best ROI on 2025-26 with at least 100 bets, and only if that ROI is
   positive. A half-season check chooses on one half and scores the other.
 
-**Results, 2025-26, Phase 5 model** (before Phase 4c; the current numbers are in the Phase 4c
+**Results, 2025-26, Phase 5 model** (before Phase 4c; the current numbers are in the Phase 4d
 section and `reports/backtest.md`):
 
 | home win, 1,308 games | log loss | Brier |
@@ -653,9 +766,11 @@ section and `reports/backtest.md`):
 **Conclusion (Phase 5).** The Phase 5 model did not beat the Kalshi price an hour before tip-off,
 and nothing here would survive fees. Phase 4c then improved the model (better player values) and
 checked the compressed probabilities (not a real loss). The threshold rule, applied to the new
-model, now chooses no bets at all. The final holdout run therefore scores the model against Kalshi
-on 2026-27, and the strategy fixed in advance places no bets. What could still help is real
-pre-game injury reports, which would also remove the lookahead advantage (Phase 6 logs them live).
+model, chose no bets at all. Phase 4d (scoring ratings for totals, the luck adjustment) improved it
+again, and the rule now picks edge ≥ 0.075 for winners and for totals, with intervals that include
+zero, negative closing-line value after fees and a half-season check that loses. The final holdout run scores the model against
+Kalshi on 2026-27 and paper-trades those two thresholds. What could still help is real pre-game
+injury reports, which would also remove the lookahead advantage (Phase 6 logs them live).
 
 **`backtest_predictions`** / **`backtest_bets`** (`data/processed/`):
 * `backtest_predictions`: walk-forward pre-game predictions per game, with `players_margin`
@@ -748,7 +863,8 @@ nba_model/
   src/features/        ratings (opponent-adjusted ratings + pace, as of any instant),
                        schedule (rest, back-to-backs, travel, postseason, altitude),
                        players (missing-player impact), shot_luck (luck-adjusted rating shifts),
-                       player_ratings (RAPM from stints, team strength from who plays, tuning)
+                       player_ratings (RAPM and scoring ratings from stints, luck adjustment, team strength
+                       from who plays, tuning), minutes (minutes model), drift (recent totals bias)
   src/model/           baseline (win prob, tuning, evaluation, report),
                        adjusted (one-group-at-a-time selection, fit, report)
   src/backtest/        strategy (bets, fees, CLV, ROI CI), backtest (walk-forward, comparisons), report

@@ -108,7 +108,7 @@ def test_params_and_tuning_reads_tune_seasons_only(world):
     assert len(res["evaluated"]) == 3
     assert res["best_cv_rmse_blend"] == min(r["cv_rmse_blend"] for r in res["evaluated"])
     # scoring-rating settings are judged by the totals criterion and leave the margin one alone
-    rt = PR.tune(g, st, pg, base_pred, {"ridge_total": [1.0, 1000.0]}, ["2020-21"],
+    rt = PR.tune(g, st, pg, base_pred, {"ridge_total": [1.0, 1000.0], "half_life_total_days": [30.0]}, ["2020-21"],
                  start=PR.RapmParams(box_prior_scale=0.0), rounds=1)
     assert rt["best_cv_rmse_total"] == min(r["cv_rmse_total"] for r in rt["evaluated"])
     assert len({round(r["cv_rmse_blend"], 9) for r in rt["evaluated"]}) == 1

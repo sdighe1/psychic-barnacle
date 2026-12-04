@@ -156,7 +156,7 @@ model:
     sigma_method: probit
 
   adjustments:   # Phase 4 (src/model/adjusted.py): tried one group at a time, kept only if out-of-sample error drops
-    order: [rest, travel, player_ratings, player_totals, players, postseason, shot_luck, totals_drift, altitude, scale]   # variants: best by CV; scale tried last
+    order: [rest, travel, totals_drift, player_ratings, player_totals, players, postseason, shot_luck, altitude, scale]   # variants: best by CV; scale tried last
     min_logloss_gain: 0.0005    # a group must cut out-of-sample log loss at least this much (CV and validate)
     min_total_rmse_gain: 0.01   # ... and total RMSE at least this much for its totals part
     schedule:
@@ -173,7 +173,7 @@ model:
       initial_fg3_pct: 0.36     # first season's prior only
       initial_ft_pct: 0.78
     player_ratings:             # Phase 4c (src/features/player_ratings.py): RAPM from play-by-play stints; values from --stage tune_rapm
-      half_life_days: 365       # older stints count half after this long
+      half_life_days: 730       # older stints count half after this long
       ridge: 25                 # pull toward the prior, in full games of on-court time
       hca_ridge: 1
       rotation_min_minutes: 14  # players expected to play less are left out (they mostly appear in blowouts)
@@ -184,9 +184,10 @@ model:
       box_prior_minutes: 250    # ... shrunk toward average by this many minutes
       box_half_life_days: 365
       # Phase 4d
-      luck_weight: 0            # share of 3P / FT shooting luck taken out of each stint's margin (0 = none, 1 = all)
-      luck_weight_total: 0      # ... and out of each stint's total, for the scoring ratings
-      ridge_total: 25           # scoring ratings' pull toward 0, in full games
+      luck_weight: 0.5          # share of 3P / FT shooting luck taken out of each stint's margin (0 = none, 1 = all)
+      luck_weight_total: 1      # ... and out of each stint's total, for the scoring ratings
+      ridge_total: 3            # scoring ratings' pull toward 0, in full games
+      half_life_total_days: 90  # scoring ratings' own stint decay (0 = half_life_days): scoring levels move faster
       league_prior_attempts: 2000   # league 3P% / FT% = season to date + this many attempts at last season's rate
       minutes_model: 0          # 1 = expected minutes from the minutes model (model.adjustments.minutes)
     minutes:                    # Phase 4d (src/features/minutes.py): fitted on the tune seasons
@@ -217,7 +218,8 @@ model:
       box_prior_minutes: [250, 500, 1000]
       minutes_model: [0, 1]
       luck_weight: [0, 0.25, 0.5, 0.75, 1.0]
-      ridge_total: [10, 25, 50, 100, 200]          # judged by the totals criterion
+      ridge_total: [3, 5, 10, 25, 50]              # judged by the totals criterion
+      half_life_total_days: [45, 60, 90, 120, 240, 730]   # judged by the totals criterion
       luck_weight_total: [0, 0.25, 0.5, 0.75, 1.0]   # judged by the totals criterion
 
 # ---------------------------------------------------------------------------

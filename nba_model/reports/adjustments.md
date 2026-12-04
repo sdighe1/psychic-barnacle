@@ -6,7 +6,7 @@ Each group was added on top of what was already kept and fitted on the baseline'
 
 **Missing players: availability is inferred from who actually played** (a stand-in for the pre-game injury report; live use needs injury reports). Player values use earlier games only.
 
-Kept: **rest (margin only), player_ratings_blend, players_box (totals only), postseason (totals only)**
+Kept: **rest (margin only), player_ratings_blend, player_totals_blend (totals only), postseason (totals only)**
 
 ## Steps
 
@@ -15,16 +15,19 @@ Kept: **rest (margin only), player_ratings_blend, players_box (totals only), pos
 | baseline | baseline | 0.6319 | 13.86 | 18.55 | 0.632 | 13.86 | 18.55 | 0.609 | 14.28 | 18.22 |  |  |  |
 | rest | rest | 0.6285 | 13.8 | 18.53 | 0.6292 | 13.8 | 18.54 | 0.6044 | 14.2 | 18.27 |  | yes | no |
 | travel | travel | 0.628 | 13.8 | 18.55 | 0.6295 | 13.81 | 18.55 | 0.6044 | 14.19 | 18.22 |  | no |  |
-| player_ratings | player_ratings | 0.6169 | 13.62 | 18.55 | 0.6175 | 13.63 | 18.55 | 0.5954 | 14.01 | 18.22 | variant not chosen |  |  |
-| player_ratings | player_ratings_blend | 0.6098 | 13.44 | 18.55 | 0.6108 | 13.45 | 18.55 | 0.5931 | 13.97 | 18.22 |  | yes |  |
-| players | players_pm | 0.6098 | 13.44 | 18.55 | 0.6112 | 13.46 | 18.58 | 0.594 | 13.98 | 18.24 | variant not chosen |  |  |
-| players | players_both | 0.6097 | 13.43 | 18.48 | 0.6111 | 13.46 | 18.51 | 0.5942 | 13.98 | 18.15 | variant not chosen |  |  |
-| players | players_box | 0.6096 | 13.44 | 18.48 | 0.6107 | 13.46 | 18.51 | 0.5932 | 13.97 | 18.17 |  | no | yes |
-| postseason | postseason | 0.6099 | 13.43 | 18.36 | 0.6108 | 13.45 | 18.39 | 0.5934 | 13.95 | 18.09 |  | no | yes |
-| shot_luck | shot_luck_split | 0.6093 | 13.43 | 18.35 | 0.6108 | 13.46 | 18.38 | 0.5918 | 13.94 | 18.08 | variant not chosen |  |  |
-| shot_luck | shot_luck | 0.6094 | 13.43 | 18.35 | 0.6107 | 13.45 | 18.38 | 0.5918 | 13.94 | 18.08 |  | no | no |
-| altitude | altitude | 0.6097 | 13.44 | 18.36 | 0.6109 | 13.45 | 18.39 | 0.5934 | 13.98 | 18.09 |  | no |  |
-| scale | scale | 0.6098 | 13.44 | 18.36 | 0.6108 | 13.45 | 18.39 | 0.5931 | 13.97 | 18.09 |  | no |  |
+| totals_drift | totals_drift | 0.6285 | 13.8 | 18.4 | 0.6292 | 13.8 | 18.4 | 0.6044 | 14.2 | 18.21 |  | no | no |
+| player_ratings | player_ratings | 0.6151 | 13.58 | 18.55 | 0.6156 | 13.59 | 18.55 | 0.5939 | 13.99 | 18.22 | variant not chosen |  |  |
+| player_ratings | player_ratings_blend | 0.609 | 13.42 | 18.55 | 0.6101 | 13.44 | 18.55 | 0.5924 | 13.94 | 18.22 |  | yes |  |
+| player_totals | player_totals | 0.609 | 13.42 | 18.48 | 0.6101 | 13.44 | 18.5 | 0.5924 | 13.94 | 18.15 | variant not chosen |  |  |
+| player_totals | player_totals_blend | 0.609 | 13.42 | 18.27 | 0.6101 | 13.44 | 18.31 | 0.5924 | 13.94 | 17.94 |  | no | yes |
+| players | players_pm | 0.6088 | 13.41 | 18.27 | 0.6102 | 13.44 | 18.34 | 0.5934 | 13.95 | 17.95 | variant not chosen |  |  |
+| players | players_both | 0.6088 | 13.41 | 18.24 | 0.6101 | 13.44 | 18.33 | 0.5934 | 13.95 | 17.92 | variant not chosen |  |  |
+| players | players_box | 0.6087 | 13.42 | 18.25 | 0.6098 | 13.44 | 18.32 | 0.5925 | 13.94 | 17.93 |  | no | no |
+| postseason | postseason | 0.6091 | 13.41 | 18.14 | 0.6102 | 13.43 | 18.17 | 0.5927 | 13.92 | 17.9 |  | no | yes |
+| shot_luck | shot_luck_split | 0.609 | 13.42 | 18.12 | 0.6104 | 13.45 | 18.17 | 0.5923 | 13.94 | 17.89 | variant not chosen |  |  |
+| shot_luck | shot_luck | 0.6091 | 13.42 | 18.12 | 0.6103 | 13.44 | 18.17 | 0.5923 | 13.94 | 17.89 |  | no | no |
+| altitude | altitude | 0.6089 | 13.42 | 18.14 | 0.6102 | 13.44 | 18.17 | 0.5927 | 13.95 | 17.9 |  | no |  |
+| scale | scale | 0.609 | 13.42 | 18.14 | 0.6101 | 13.44 | 18.17 | 0.5924 | 13.94 | 17.9 |  | no |  |
 
 
 ## Final coefficients (fitted on the tune seasons)
@@ -33,32 +36,32 @@ Margin coefficients are points of home margin per unit of the feature; totals co
 
 | target | feature | coef | se |
 |---|---|---|---|
-| margin | rest_diff | 0.2567 | 0.3497 |
-| margin | b2b_home | -1.7494 | 0.7578 |
-| margin | b2b_away | 1.2979 | 0.7024 |
-| margin | rapm_diff | 0.6217 | 0.0428 |
-| margin | rating_diff_pts | -0.6544 | 0.0639 |
-| total | miss_box_sum | -0.3711 | 0.0609 |
-| total | miss_min_sum | 0.0167 | 0.0067 |
-| total | postseason | -8.1198 | 1.1315 |
+| margin | rest_diff | 0.2654 | 0.3491 |
+| margin | b2b_home | -1.7223 | 0.7567 |
+| margin | b2b_away | 1.2755 | 0.7013 |
+| margin | rapm_diff | 0.6627 | 0.0443 |
+| margin | rating_diff_pts | -0.5776 | 0.0590 |
+| total | rapm_total_sum | 0.6419 | 0.0556 |
+| total | rating_total_dev_pts | -0.6044 | 0.0582 |
+| total | postseason | -8.5471 | 1.1093 |
 
 
-Win probability sigma (probit, tune seasons): **12.30**
+Win probability sigma (probit, tune seasons): **12.28**
 
 ## Baseline vs adjusted
 
 | split | model | games | margin_mae | margin_rmse | margin_bias | margin_slope | logloss | brier | accuracy | total_mae | total_rmse | total_bias |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | tune | baseline | 3962 | 10.87 | 13.86 | 0.1607 | 1.047 | 0.6319 | 0.2209 | 0.6502 | 14.67 | 18.55 | 0.926 |
-| tune | adjusted | 3962 | 10.53 | 13.44 | -0.02154 | 0.9932 | 0.6098 | 0.211 | 0.6641 | 14.5 | 18.36 | 1.518 |
+| tune | adjusted | 3962 | 10.52 | 13.42 | -0.02161 | 0.9934 | 0.609 | 0.2107 | 0.6681 | 14.36 | 18.14 | 0.9965 |
 | validate | baseline | 1321 | 11.14 | 14.28 | -0.09433 | 1.149 | 0.609 | 0.2111 | 0.6571 | 14.53 | 18.22 | 0.4394 |
-| validate | adjusted | 1321 | 10.86 | 13.97 | -0.01101 | 1.073 | 0.5931 | 0.2044 | 0.676 | 14.46 | 18.09 | 1.078 |
+| validate | adjusted | 1321 | 10.84 | 13.94 | -0.007085 | 1.039 | 0.5924 | 0.2041 | 0.6722 | 14.3 | 17.9 | 1.592 |
 
 
 ## Versus sportsbook closing lines (same games)
 
 | split | games | adjusted_logloss | book_logloss | adjusted_margin_mae | book_margin_mae | adjusted_total_mae | book_total_mae |
 |---|---|---|---|---|---|---|---|
-| tune | 3958 | 0.61 | 0.606 | 10.53 | 10.39 | 14.5 | 14.15 |
-| validate | 1321 | 0.5931 | 0.5856 | 10.86 | 10.64 | 14.46 | 14.14 |
+| tune | 3958 | 0.6092 | 0.606 | 10.51 | 10.39 | 14.36 | 14.15 |
+| validate | 1321 | 0.5924 | 0.5856 | 10.84 | 10.64 | 14.3 | 14.14 |
 

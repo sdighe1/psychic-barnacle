@@ -14,7 +14,11 @@ is on the court when a period starts, so:
 Events are ordered by period, then game clock, then ``sequence_number`` (the sequence alone is not always
 chronological: corrections are appended). A stint ends at every substitution and at the end of each period. Its points are the change in the
 running score; its length is game-clock seconds. It also counts each side's 3-point and free-throw
-attempts and makes (``h_fg3a`` ... ``a_ftm``; the shooter's side, ``points_attempted`` 3 or 1). Zero-length stints (several substitutions at one
+attempts and makes (``h_fg3a`` ... ``a_ftm``; the shooter's side; ``points_attempted`` 3 or 1, or, where that
+field is empty (most games before 2024-25), a shooting play of type "Free Throw ..." or one :func:`_is_three`
+reads as a three: made threes are exact, missed ones are inferred from the text and the shot location, which
+puts a game's 3-point attempts within 2 of the box score in about 9 games in 10). From 2025-26 the box score books end-of-quarter heaves as team attempts, so the play-by-play
+counts about one more 3-point attempt per game than the players' box scores. Zero-length stints (several substitutions at one
 stoppage) carry no weight later. Player ids are ESPN athlete ids as strings, as in ``player_games``.
 QA per game: share of game time with a valid 5 + 5 lineup and the mean absolute difference between each
 player's stint minutes and his box-score minutes.
@@ -44,7 +48,7 @@ log = logging.getLogger(__name__)
 KIND = "play_by_play"
 COLUMNS = ["game_id", "period_number", "sequence_number", "type_text", "clock_minutes", "clock_seconds",
            "home_score", "away_score", "athlete_id_1", "athlete_id_2", "athlete_id_3", "points_attempted",
-           "scoring_play"]
+           "scoring_play", "shooting_play", "text", "score_value", "coordinate_x_raw", "coordinate_y_raw"]
 SHOTS = ("fg3a", "fg3m", "fta", "ftm")
 IGNORE_FOR_LINEUP = ("Technical Foul", "Double Technical Foul", "Ejection", "Delay Technical",
                      "Hanging Technical Foul", "Excess Timeout Technical", "Too Many Players Technical")
@@ -100,8 +104,14 @@ def _prepare(ev: pd.DataFrame) -> pd.DataFrame:
     for i in (1, 2, 3):
         ev[f"_a{i}"] = _ids(ev[f"athlete_id_{i}"])
     ev["_seq"] = pd.to_numeric(ev["sequence_number"], errors="coerce")
-    ev["_pa"] = pd.to_numeric(ev["points_attempted"], errors="coerce").fillna(0).astype(int) \
-        if "points_attempted" in ev.columns else 0
+    pa = pd.to_numeric(ev["points_attempted"], errors="coerce") if "points_attempted" in ev.columns \
+        else pd.Series(np.nan, index=ev.index)
+    if "shooting_play" in ev.columns:
+        # before 2024-25 ``points_attempted`` is mostly empty: read the shot type from the event instead
+        shooting = ev["shooting_play"].fillna(False).astype(bool)
+        guess = np.where(ev["type_text"].str.startswith("Free Throw"), 1, np.where(_is_three(ev), 3, 2))
+        pa = pa.fillna(pd.Series(np.where(shooting, guess, 0), index=ev.index))
+    ev["_pa"] = pa.fillna(0).astype(int)
     ev["_made"] = ev["scoring_play"].fillna(False).astype(bool) if "scoring_play" in ev.columns else False
     ev["_rem"] = ev["clock_minutes"].astype(float) * 60 + ev["clock_seconds"].astype(float)
     return ev.sort_values(["game_id", "period_number", "_rem", "_seq"], ascending=[True, True, False, True],
@@ -136,6 +146,25 @@ def _infer_start(ev: list[tuple], side: dict[str, str], prev_on: dict[str, list[
         if len(start[s]) != 5:
             return None
     return start
+
+
+def _is_three(ev: pd.DataFrame) -> np.ndarray:
+    """Field-goal attempt from beyond the arc, for events without ``points_attempted``.
+
+    A made three scores 3 (``score_value``; exact). A miss: the text says "three point", or its distance
+    ("26-foot") is at least 24 feet, or, with no distance in the text, the shot location (``coordinate_*_raw``,
+    feet; basket at x = 25, y = 5.25) is at least 23.5 feet out or in the corner (|x - 25| >= 22, y <= 14).
+    """
+    n = len(ev)
+    col = lambda c: ev[c] if c in ev.columns else pd.Series(np.nan, index=ev.index)    # noqa: E731
+    txt = col("text").fillna("").astype(str)
+    feet = pd.to_numeric(txt.str.extract(r"(\d+)-foot")[0], errors="coerce")
+    x = pd.to_numeric(col("coordinate_x_raw"), errors="coerce")
+    y = pd.to_numeric(col("coordinate_y_raw"), errors="coerce")
+    far = (np.hypot(x - 25.0, y - 5.25) >= 23.5) | (((x - 25.0).abs() >= 22.0) & (y <= 14.0))
+    three = (txt.str.contains("three point", case=False) | pd.to_numeric(col("score_value"), errors="coerce").eq(3)
+             | feet.ge(24) | (feet.isna() & far.fillna(False)))
+    return three.to_numpy(bool) if n else np.zeros(0, bool)
 
 
 def parse_game(ev: pd.DataFrame, side: dict[str, str], starters: dict[str, list[str]], game_id: str
@@ -231,7 +260,7 @@ def build_stints(pbp: pd.DataFrame, player_games: pd.DataFrame) -> tuple[pd.Data
     return pd.DataFrame(out, columns=STINT_COLUMNS), pd.DataFrame(qa)
 
 
-PARSER_VERSION = 3
+PARSER_VERSION = 5
 
 
 def _sha256(path: Path) -> str:
@@ -294,6 +323,7 @@ def qa_summary(qa: pd.DataFrame) -> dict[str, Any]:
         for x in ("fg3a", "fta"):                 # fully tracked games: stint attempts = box-score attempts
             if f"{x}_gap" in d.columns and len(full):
                 out[f"{x}_match_full_games"] = round(float((full[f"{x}_gap"] == 0).mean()), 4)
+                out[f"{x}_within2_full_games"] = round(float((full[f"{x}_gap"] <= 2).mean()), 4)
         return out
 
     return {"overall": one(qa), "by_season": {str(k): one(d) for k, d in qa.groupby("season", sort=True)}}

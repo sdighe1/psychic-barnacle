@@ -111,6 +111,25 @@ def test_shot_counts_follow_the_shooter_and_the_stint():
     assert rows[["h_fg3a", "a_fta"]].sum().tolist() == [2, 2]
 
 
+def test_shot_type_read_from_text_when_points_attempted_is_empty():
+    ev = _ev([(1, 1, "Jump Shot", 11, 30, 3, 0, 1, None, None, True),
+              (1, 2, "Free Throw - 1 of 1", 11, 0, 3, 1, 11, None, None, True),
+              (1, 3, "Jump Shot", 10, 0, 3, 1, 2, None, None, False),
+              (1, 4, "Rebound", 10, 0, 3, 1, 3, None, None, False)])
+    ev["shooting_play"] = [True, True, True, False]
+    ev["text"] = ["A makes 25-foot three point jumper", "K makes free throw 1 of 1", "B misses 15-foot jumper",
+                  "C defensive rebound"]
+    rows = pd.DataFrame(pbp.parse_game(ev, SIDE, STARTERS, "g1"))
+    assert rows[["h_fg3a", "h_fg3m", "a_fta", "a_ftm"]].sum().tolist() == [1, 1, 1, 1]
+    # threes without "three point" in the text: by points scored, stated distance, or shot location
+    ev2 = pd.DataFrame({"text": ["A makes 25-foot step back jumpshot", "B misses 26-foot pullup jump shot",
+                                 "C misses running pullup jump shot", "D misses running pullup jump shot",
+                                 "E misses 22-foot jumper", "F misses jump shot"],
+                        "score_value": [3, 0, 0, 0, 0, 0], "coordinate_x_raw": [25, 25, 25, 48, 25, 25],
+                        "coordinate_y_raw": [30, 30, 30, 3, 27, 12]})
+    assert pbp._is_three(ev2).tolist() == [True, True, True, True, False, False]
+
+
 def test_load_stints_caches_per_season(cfg, tmp_path, monkeypatch):
     store = RawStore(cfg.path("raw"))
     season = season_range("2024-25", "2024-25")[0]

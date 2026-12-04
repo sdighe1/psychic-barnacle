@@ -19,7 +19,8 @@ luck). League rates are season to date (results public no later than the game's 
 
 **Scoring ratings** (Phase 4d): a second ridge fit of the stint's **total** points per 48 minutes on all ten
 players (``+1`` each) plus a league level: ``tau_p`` = points per 48 a player adds to the game total (offense and
-defense together). Penalty ``ridge_total``, luck share ``luck_weight_total``, prior 0. Team scoring =
+defense together). Penalty ``ridge_total``, luck share ``luck_weight_total``, prior 0, its own half-life
+``half_life_total_days`` (0 = the margin ratings'). Team scoring =
 the same 240-minute formula with ``tau`` (uncovered minutes at 0); ``rapm_total_sum`` = home + away.
 
 **Box-score prior** (optional, ``box_prior_scale`` > 0): instead of toward 0, each player is pulled toward
@@ -67,7 +68,7 @@ _REBASE = 30.0               # rebase the scaled sums once exp(rate * dt) exceed
 FEATURES = ("rapm_home", "rapm_away", "rapm_diff", "rapm_usual_diff", "rapm_avail_diff", "rapm_hca",
             "rapm_minutes_home", "rapm_minutes_away", "rapm_total_home", "rapm_total_away", "rapm_total_sum")
 SHOT_COLUMNS = ("h_fg3a", "h_fg3m", "h_fta", "h_ftm", "a_fg3a", "a_fg3m", "a_fta", "a_ftm")
-TOTAL_PARAMS = ("ridge_total", "luck_weight_total")       # tuned on the totals criterion
+TOTAL_PARAMS = ("ridge_total", "luck_weight_total", "half_life_total_days")   # tuned on the totals criterion
 HOME = [f"h{i}" for i in range(1, 6)]
 AWAY = [f"a{i}" for i in range(1, 6)]
 
@@ -89,6 +90,7 @@ class RapmParams:
     luck_weight: float = 0.0
     luck_weight_total: float = 0.0
     ridge_total: float = 25.0
+    half_life_total_days: float = 0.0       # scoring ratings' own decay; 0 = same as half_life_days
     league_prior_attempts: float = 2000.0
     minutes_model: float = 0.0
 
@@ -203,8 +205,9 @@ class RapmState:
     """Decayed RAPM sums, expected minutes and lineup shares, fed with results in the order they become public."""
 
     def __init__(self, p: RapmParams, n_players: int, t0: float) -> None:
-        self.p, self.t0 = p, t0
+        self.p, self.t0, self.t0t = p, t0, t0
         self.r = _rate(p.half_life_days)
+        self.rt = _rate(p.half_life_total_days) if p.half_life_total_days > 0 else self.r
         self.A = np.zeros((n_players + 1, n_players + 1))
         self.b = np.zeros(n_players + 1)
         self.At = np.zeros((n_players + 1, n_players + 1))
@@ -248,15 +251,20 @@ class RapmState:
         if gs is not None:
             if self.r and self.r * (t - self.t0) > _REBASE:
                 f = math.exp(-self.r * (t - self.t0))
-                for m in (self.A, self.b, self.At, self.bt):
-                    m *= f
+                self.A *= f
+                self.b *= f
                 self.t0 = t
-            e = math.exp(self.r * (t - self.t0))
+            if self.rt and self.rt * (t - self.t0t) > _REBASE:
+                f = math.exp(-self.rt * (t - self.t0t))
+                self.At *= f
+                self.bt *= f
+                self.t0t = t
+            e, et = math.exp(self.r * (t - self.t0)), math.exp(self.rt * (t - self.t0t))
             ix = np.ix_(gs.idx, gs.idx)
             self.A[ix] += e * gs.A
             self.b[gs.idx] += e * gs.b
-            self.At[ix] += e * gs.At
-            self.bt[gs.idx] += e * gs.bt
+            self.At[ix] += et * gs.At
+            self.bt[gs.idx] += et * gs.bt
             self._beta = self._tau = None
         for team, pm in minutes.items():
             self.team_w.add(team, 1.0, t)
@@ -291,7 +299,7 @@ class RapmState:
         """Scoring ratings as of ``t`` (index 0 = league level per 48 minutes). Players never seen are 0."""
         if self._tau is not None:
             return self._tau
-        d = math.exp(-self.r * (t - self.t0))
+        d = math.exp(-self.rt * (t - self.t0t))
         act = np.flatnonzero(np.diag(self.At) > 0)
         tau = np.zeros(len(self.bt))
         if len(act):
@@ -480,7 +488,8 @@ def blend_cv_rmse(d: pd.DataFrame, cols: tuple[str, ...] = ("base_pred_margin", 
     return float(np.sqrt(np.concatenate(sq).mean())) if sq else float("nan")
 
 
-def total_cv_rmse(d: pd.DataFrame, cols: tuple[str, ...] = ("rapm_total_sum", "rating_total_dev_pts")) -> float:
+def total_cv_rmse(d: pd.DataFrame, cols: tuple[str, ...] = ("rapm_total_sum", "rating_total_dev_pts",
+                                                         "total_bias_recent")) -> float:
     """Leave-one-season-out RMSE of ``total - base_pred_total ~ cols`` (no intercept) over ``d``'s seasons."""
     d = d.dropna(subset=[*cols, "total", "base_pred_total"]).assign(resid=lambda x: x["total"] - x["base_pred_total"])
     return blend_cv_rmse(d.assign(margin=d["resid"]), cols)
@@ -493,8 +502,9 @@ def score_params(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.Dat
 
     ``cv_rmse_blend``: leave-one-season-out RMSE of ``margin ~ base_pred_margin + rapm_diff + site`` across
     the tune seasons. ``cv_rmse_rapm``: the same with ``rapm_diff + site`` only. ``cv_rmse_total``: the same
-    for the baseline's total error on ``rapm_total_sum + rating_total_dev_pts`` (needs ``pred_total`` and
-    ``rating_total_dev_pts`` in ``base_pred``; NaN otherwise). ``minutes``: the minutes model's predictions
+    for the baseline's total error on ``rapm_total_sum + rating_total_dev_pts + total_bias_recent`` (the recent
+    totals bias, :mod:`src.features.drift`, corrects the league level, which otherwise swamps the team part
+    across seasons; needs ``pred_total`` and ``rating_total_dev_pts`` in ``base_pred``; NaN otherwise). ``minutes``: the minutes model's predictions
     (fitted on tune seasons only), needed when ``params.minutes_model`` is 1.
     """
     from .players import appearances
@@ -513,6 +523,10 @@ def score_params(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.Dat
     f = rapm_features(g, st, pg, appearances(pg), params, game_ids=set(scored["game_id"]), minutes=minutes)
     d = scored.merge(f, on="game_id").merge(bp, on="game_id")
     d["site"] = (~d["neutral_site"].fillna(False).astype(bool)).astype(float)
+    if "base_pred_total" in d.columns:
+        from .drift import recent_total_bias
+        bias = recent_total_bias(g, base_pred.assign(game_id=base_pred["game_id"].astype(str)))
+        d = d.merge(bias, on="game_id", how="left")
     tot = total_cv_rmse(d) if {"base_pred_total", "rating_total_dev_pts", "total"} <= set(d.columns) else float("nan")
     return {"games": int(d["rapm_diff"].notna().sum()), "cv_rmse_blend": blend_cv_rmse(d),
             "cv_rmse_rapm": blend_cv_rmse(d, ("rapm_diff", "site")), "cv_rmse_total": tot}
