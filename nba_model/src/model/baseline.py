@@ -31,7 +31,7 @@ from ..features.ratings import RatingParams, pregame_predictions
 
 log = logging.getLogger(__name__)
 
-SPLITS = ("burn_in", "tune", "validate", "holdout")
+SPLITS = ("burn_in", "tune", "validate", "market_validate", "holdout")
 MIN_TUNE_GAMES = 30
 
 

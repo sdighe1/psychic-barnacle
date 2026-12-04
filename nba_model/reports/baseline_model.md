@@ -55,6 +55,7 @@ Shows how quickly the ratings settle as the preseason prior gives way to this se
 | 2022-23 | tune | 2.582 | 2.6 |
 | 2023-24 | tune | 2.219 | 2.318 |
 | 2024-25 | validate | 1.9 | 1.867 |
+| 2025-26 | market_validate | 1.868 | 1.778 |
 
 
 ## Calibration (tune)

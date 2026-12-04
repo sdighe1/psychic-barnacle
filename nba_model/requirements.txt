@@ -6,3 +6,4 @@ pyyaml>=6.0
 requests>=2.31
 scipy>=1.11          # normal quantiles (totals ladder -> line)
 lxml>=5.0            # pandas.read_html for the SBR odds archive
+matplotlib>=3.8      # Phase 5 report charts (static PNG)

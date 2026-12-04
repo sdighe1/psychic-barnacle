@@ -16,14 +16,16 @@ closing lines, and measure closing-line value with **paper trades only**.
 | 2 | Market prices: Kalshi (live + historical), sportsbook closing lines (SBR + Kaggle), matcher | **done** |
 | 3 | Baseline rating model (opponent-adjusted ORtg/DRtg, HCA, margin → win prob) | **done** |
 | 4 | Adjustments: rest/back-to-backs, travel, missing players; 4b: postseason, shooting luck, altitude | **done** |
-| 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | next |
+| 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | **done** (holdout still sealed) |
+| 4c | Player ratings from play-by-play; team strength from who plays | next |
+| — | Final holdout run (`--stage backtest --final`, once) | after 4c |
 | 6 | Daily paper-trading log | — |
 
 ## Setup
 
 ```bash
 cd nba_model
-python -m pip install -r requirements-dev.txt     # pandas, numpy, pyarrow, pyyaml, requests, scipy, lxml, pytest
+python -m pip install -r requirements-dev.txt     # pandas, numpy, pyarrow, pyyaml, requests, scipy, lxml, matplotlib, pytest
 # optional, only for --source nba_api:
 python -m pip install -r requirements-optional.txt
 ```
@@ -43,11 +45,14 @@ python -m src.build --stage markets --kalshi-budget-minutes 110   # stop after 1
 python -m src.build --stage markets --skip-kalshi-prices          # refresh market lists only
 python -m src.build --stage markets --offline        # rebuild market tables from cache
 python -m src.build --stage model                    # baseline ratings -> predictions + report (Phase 3)
-python -m src.build --stage adjust                   # rest / travel / missing-player adjustments (Phase 4, ~1 min)
+python -m src.build --stage adjust                   # rest / travel / missing-player adjustments (Phase 4, ~15 s)
+python -m src.build --stage backtest                 # backtest vs Kalshi + report (Phase 5, ~15 s; holdout not read)
+python -m src.build --stage backtest --final         # ONCE, at the very end: also score the holdout season
 python -m src.build --stage tune                     # grid-search rating hyperparameters (~5 min)
 ```
 
-`--stage all` (the default) runs ingest → process → report → markets → model → adjust.
+`--stage all` (the default) runs ingest → process → report → markets → model → adjust → backtest
+(never `--final`).
 `tune` is run on its own; its best values are copied into `config.yaml`.
 
 Game data takes ~1 minute on first run (21 files, ~10 MB) and ~2 seconds
@@ -75,7 +80,7 @@ Run tests with `pytest` (from `nba_model/`).
 | `markets.sbr.*` | Odds-archive URL and last covered season (`2022-23`). |
 | `markets.kaggle.*` | Kaggle dataset ref, **pinned version** (4), CSV member, era start dates; `enabled: false` turns the source off. |
 | `markets.kalshi.*` | API base, request spacing, series, snapshot times (24h/6h/1h/close), totals strike choice, ladder sd, fee parameters. |
-| `model.splits` | Seasons by role: `burn_in` 2020-21, `tune` 2021-22 → 2023-24, `validate` 2024-25, `holdout` 2025-26 + 2026-27. |
+| `model.splits` | Seasons by role: `burn_in` 2020-21, `tune` 2021-22 → 2023-24, `validate` 2024-25, `market_validate` 2025-26 (strategy settings), `holdout` 2026-27 (sealed). |
 | `model.ratings.*` | Rating hyperparameters: `half_life_days` (decay), `prior_games` (preseason blend weight), `carryover`, the same three for pace, prior weights for the home edge / league average, first-season priors. |
 | `model.win_prob.sigma_method` | `probit` (default) or `residual`: how σ in `Φ(margin/σ)` is fitted on the tune seasons. |
 | `model.adjustments.order` | Order in which feature groups are tried: `rest`, `travel`, `players` (box / plus-minus / both variants), `postseason`, `shot_luck` (one / split offense-defense variants), `altitude`, `scale`. |
@@ -84,6 +89,7 @@ Run tests with `pytest` (from `nba_model/`).
 | `model.adjustments.shot_luck.*` | League 3P% / FT% used to measure shooting luck: season to date plus `prior_attempts` (2000) at last season's rate; first-season priors. |
 | `model.adjustments.players.*` | Rotation threshold (12 expected min), half-lives for a player's share of games (60 d), minutes (30 d) and value (365 d), value shrinkage (300 prior minutes). |
 | `model.tuning.*` | Grids for `--stage tune`. |
+| `backtest.*` | Phase 5: decision snapshot (`t1h`), markets, contracts per bet, edge thresholds, quote filters (spread, age, price range), `min_bets` for choosing a threshold, bootstrap draws, seed. |
 
 ## Data sources
 
@@ -163,9 +169,12 @@ parser accepts both.
 
 **Kalshi fees** (used by the Phase 5 backtest): NBA series use fee type
 `quadratic_with_maker_fees`: taker fee = `0.07 × contracts × P × (1 − P)` rounded
-up to the cent; makers pay 0.25× that. The 0.07 coefficient is from Kalshi's
-published fee schedule, which could not be fetched from this environment, so it
-is a config value (`markets.kalshi.fees`) to **verify before trusting P&L**.
+up to the cent; makers pay 0.25× that. The 0.07 coefficient is **verified** against
+the worked example in Kalshi's fee-rounding docs (docs.kalshi.com, "Fee Rounding"): a
+1-contract buy at $0.055 has a model fee of $0.00363825 = 0.07 × 0.055 × 0.945.
+Current rounding is up to $0.000001 per trade, with balances rounded to $0.0001 for
+direct members and $0.01 for accounts through a broker (FCM). The backtest rounds each 100-contract
+order's fee up to the cent, which is slightly conservative. The values are in config (`markets.kalshi.fees`).
 
 **Matcher** (`src/ingest/match.py`). Rows carry an ET date + home/away tricodes
 and are matched to `games` exactly, then with home/away swapped, then ±1 day.
@@ -264,6 +273,11 @@ and unresolved Cup bracket slots).
   unchanged. Phase 4 blanks holdout outcomes before any fitting, and a test checks
   that the selected adjustments, their coefficients and the report are unchanged
   when holdout outcomes change.
+* The Phase 5 backtest is walk-forward: each season's adjustment coefficients and σ
+  are refitted on earlier seasons only. A test changes one season's outcomes and checks
+  that its own predictions don't move but the next season's do. Another changes every
+  holdout outcome and checks that the whole backtest report and bet list are
+  identical. Only `--stage backtest --final` scores the holdout.
 
 ## Baseline rating model (Phase 3)
 
@@ -446,6 +460,97 @@ report as of the time it prices, so Phase 6 results may be weaker.
 the adjustments `adj_margin` / `adj_total`, and the adjusted `pred_margin`,
 `pred_total`, `p_home_win` and `sigma`.
 
+## Backtest against the market (Phase 5)
+
+Code: `src/backtest/strategy.py` (bets, fees, CLV, ROI interval), `src/backtest/backtest.py`
+(walk-forward predictions, comparisons, tests), `src/backtest/report.py` (report and charts).
+Report: `reports/backtest.md`, with charts in `reports/figures/`. **Research only: paper bets
+computed from stored prices. Nothing places orders.**
+
+**Season roles.** Kalshi's NBA game markets start in April 2025, so only 86 Kalshi-priced
+games fall before 2025-26. 2025-26 (1,322 games) is therefore **market_validate**, where
+strategy settings are chosen, and 2026-27 is the sealed **holdout**. The model itself is
+still fitted on 2021-22 → 2023-24, with its choices made on 2024-25.
+
+**Method.**
+* **Walk-forward predictions:** for 2025-26, the adjustment coefficients and σ are refitted
+  on 2021-22 → 2024-25.
+* **Decision snapshot:** the price 1h before tip-off. YES (home / over) is bought at the ask,
+  NO (away / under) at `1 − bid`, plus the taker fee. A quote is used only if it is two-sided,
+  at most 5c wide, at most 30 min old and priced 0.05–0.95.
+* **Edge:** model probability − price − fee per contract. One bet per game per market
+  (winner; totals ladder, three strikes near the line), on the side or strike with the
+  largest edge, if the edge is at least the threshold. 100 contracts per bet.
+* **Totals probability:** `P(total > k)` uses a normal distribution with the model's total
+  and the training RMSE.
+* **CLV:** closing mid − price paid. It equals the market's move toward the bet minus the
+  half-spread; net CLV also subtracts the fee.
+* **ROI:** profit / stake, with a 95% interval from resampling bets (10,000 draws).
+* **Threshold rule:** the best ROI on 2025-26 with at least 100 bets, and only if that ROI is
+  positive. A half-season check chooses on one half and scores the other.
+
+**Results, 2025-26** (`reports/backtest.md`):
+
+| home win, 1,308 games | log loss | Brier |
+|---|---|---|
+| model | 0.5878 | 0.2018 |
+| Kalshi 24h before | 0.5872 | 0.2019 |
+| Kalshi 6h before | 0.5808 | 0.1992 |
+| Kalshi 1h before | 0.5771 | 0.1978 |
+| Kalshi close | 0.5766 | 0.1975 |
+| sportsbook close | 0.5786 | — |
+
+* **The market is better than the model at every snapshot from 6h out.** Kalshi 24h before
+  tip-off is about as good as the model, even though the model is given actual availability
+  (see below).
+* **The model adds no information to the price.** In a logistic regression of the result on
+  logit(1h price) and logit(model), the model's coefficient is 0.006 ± 0.22 (p = 0.98); with
+  the closing price it is −0.05 ± 0.23.
+* **Calibration:** both are well calibrated, but the model's probabilities are compressed
+  (margin slope 1.14). In the chart the model is less extreme than the market at both ends, and
+  70% of its winner bets (edge ≥ 0) are on the side priced under 0.5.
+* **Totals:** MAE of the line is 14.81 for the model, 14.50 for Kalshi at 1h and 14.50 for the
+  sportsbook close. Ladder log loss is 0.692 for the model vs 0.679 for Kalshi.
+
+| strategy, 2025-26 | min edge | bets | ROI | 95% CI | CLV (c) | net CLV (c) | bets beating close |
+|---|---|---|---|---|---|---|---|
+| winner | 0 | 987 | −3.5% | −9.9% … +3.3% | −0.20 | −1.57 | 32% |
+| winner | 3c | 535 | −11.2% | −21.0% … −1.3% | −0.06 | −1.46 | 35% |
+| winner | 10c (chosen) | 100 | +11.0% | −19.0% … +40.9% | +0.32 | −0.97 | 35% |
+| totals | 0 | 1,043 | −5.9% | −12.2% … +0.5% | −0.36 | −2.08 | 32% |
+| totals | 7.5c (chosen) | 276 | +1.2% | −11.5% … +13.2% | −0.22 | −1.94 | 35% |
+
+* **Costs are large next to any edge.** The taker fee averages 1.4c per contract on winners and
+  1.7c on totals, plus about 0.5c of half-spread, so a bet needs about 2c of real edge to break
+  even.
+* **No threshold shows a reliable edge.** Every interval includes zero or is negative. Net CLV
+  is −1 to −2c at every threshold.
+* **The positive ROI at the highest thresholds doesn't survive the half-season check.**
+  Choosing on one half and scoring the other gives +6% and +17% for winners, with intervals
+  about ±30%. For totals the two halves give "no bets" and −19%.
+* **The small late move toward the bets is mostly lookahead.** The market moves toward the
+  bets by +0.3c on average between the 1h price and the close, but that move tracks the
+  player-availability part of the model: 0.10 ± 0.008 per unit of probability. Availability
+  comes from who actually played, so the model is being handed late injury news the market
+  is still absorbing. Where availability barely changes the model (under 1 pt, 425 games),
+  the market drifts toward the model by only 0.02 ± 0.01 per unit of disagreement, far below
+  the cost of trading.
+
+**Conclusion.** The current model does not beat the Kalshi price an hour before tip-off,
+and nothing here would survive fees. The pre-registered thresholds (winner 10c, totals 7.5c)
+are kept for the final holdout run; that run's ROI is expected to be noise around a small
+loss. Where improvement could come from:
+* better player values, from play-by-play (Phase 4c);
+* fixing the compressed probabilities;
+* real pre-game injury reports, which would also remove the lookahead advantage.
+
+**`backtest_predictions`** / **`backtest_bets`** (`data/processed/`):
+* `backtest_predictions`: walk-forward pre-game predictions per game, with `players_margin`
+  and `p_home_win_no_players`.
+* `backtest_bets`: every candidate bet in the scored splits (one per game and market) with
+  price, fee, edge, entry and closing mid, win, stake, profit, CLV and move. Thresholds
+  filter it by `edge`.
+
 ## Data quality
 
 `reports/data_quality.md` (+ `.json`, `data_quality_issues.csv`) is regenerated
@@ -520,7 +625,8 @@ nba_model/
   config.yaml
   data/raw/            untouched downloads + manifest.jsonl (sha256, url, time)  [git-ignored]
   data/processed/      parquet tables + _build.json                              [git-ignored]
-  reports/             data-quality, market-data, baseline-model, tuning and adjustment reports (committed)
+  reports/             data-quality, market-data, baseline-model, tuning, adjustment and backtest
+                       reports; figures/ holds the backtest charts (committed)
   src/build.py         one-command rebuild
   src/core/            config, seasons, teams, venues, polite HTTP, raw cache, as-of view, leak checker
   src/ingest/          schema, sdv (ESPN mirror), nba_stats (nba_api), tables, quality,
@@ -531,7 +637,7 @@ nba_model/
                        players (missing-player impact), shot_luck (luck-adjusted rating shifts)
   src/model/           baseline (win prob, tuning, evaluation, report),
                        adjusted (one-group-at-a-time selection, fit, report)
-  src/backtest/        (phase 5)
+  src/backtest/        strategy (bets, fees, CLV, ROI CI), backtest (walk-forward, comparisons), report
   src/live/            (phase 6)
   notebooks/           exploration only
   tests/               pytest (synthetic fixtures; no network)

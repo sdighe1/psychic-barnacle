@@ -11,6 +11,8 @@ Usage (from the ``nba_model/`` directory)::
     python -m src.build --stage model   # baseline ratings -> predictions + report (no network)
     python -m src.build --stage tune    # grid-search rating hyperparameters on the tune seasons
     python -m src.build --stage adjust  # Phase 4 adjustments: forward selection -> predictions + report
+    python -m src.build --stage backtest          # Phase 5: backtest vs Kalshi (holdout not read)
+    python -m src.build --stage backtest --final  # ONCE, at the end: also score the holdout season
 """
 
 from __future__ import annotations
@@ -31,10 +33,11 @@ from .core.rawstore import RawStore
 from .core.seasons import Season, season_range
 from .ingest import markets, nba_stats, quality, sdv, tables
 from .ingest.schema import SourceTables
+from .backtest import backtest
 from .model import adjusted, baseline
 
 log = logging.getLogger("nba_model.build")
-STAGES = ("ingest", "process", "report", "markets", "model", "adjust", "tune")
+STAGES = ("ingest", "process", "report", "markets", "model", "adjust", "backtest", "tune")
 
 
 def _seasons(cfg: Config, first: str | None, last: str | None) -> list[Season]:
@@ -160,6 +163,27 @@ def adjust_stage(cfg: Config) -> Path | None:
     return paths["md"]
 
 
+def backtest_stage(cfg: Config, final: bool = False) -> Path | None:
+    """Phase 5: walk-forward predictions vs Kalshi, threshold strategy, report. Research only."""
+    processed = cfg.path("processed")
+    t = tables.read_tables(processed)
+    need = [processed / f for f in ("kalshi_game_prices.parquet", "kalshi_snapshots.parquet")]
+    if not all(f.exists() for f in need):
+        log.warning("backtest stage skipped: Kalshi tables missing (run --stage markets)")
+        return None
+    book_path = processed / "market_lines.parquet"
+    try:
+        res = backtest.run(cfg, t["games"], pd.read_parquet(need[0]), pd.read_parquet(need[1]),
+                           pd.read_parquet(book_path) if book_path.exists() else None,
+                           t["player_games"], t["team_games"], final=final)
+    except baseline.NotEnoughData as exc:
+        log.warning("backtest stage skipped: %s", exc)
+        return None
+    paths = backtest.write_outputs(res, processed, cfg.path("reports"))
+    log.info("backtest%s report: %s", " (FINAL, holdout scored)" if final else "", paths["md"])
+    return paths["md"]
+
+
 def tune_stage(cfg: Config) -> Path:
     """Grid search of the rating hyperparameters on the tune seasons (not part of ``all``)."""
     games = tables.read_tables(cfg.path("processed"))["games"]
@@ -183,8 +207,12 @@ def main(argv: list[str] | None = None) -> int:
                     help="stop Kalshi price downloads after this many minutes (re-run to resume)")
     ap.add_argument("--skip-kalshi-prices", action="store_true",
                     help="refresh market lists only; build tables from already-cached prices")
+    ap.add_argument("--final", action="store_true",
+                    help="backtest stage only: also score the holdout season (run once, at the very end)")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args(argv)
+    if args.final and args.stage != "backtest":
+        ap.error("--final only applies to --stage backtest")
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S")
 
@@ -207,6 +235,8 @@ def main(argv: list[str] | None = None) -> int:
         model_stage(cfg)
     if args.stage in ("all", "adjust"):
         adjust_stage(cfg)
+    if args.stage in ("all", "backtest"):
+        backtest_stage(cfg, final=args.final and args.stage == "backtest")
     if args.stage == "tune":
         tune_stage(cfg)
     return 0

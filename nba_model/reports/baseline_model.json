@@ -352,6 +352,12 @@
       "split": "validate",
       "hca_pts_mean": 1.9000920029331205,
       "actual_home_margin": 1.8667676003028009
+    },
+    {
+      "season": "2025-26",
+      "split": "market_validate",
+      "hca_pts_mean": 1.8680845181908086,
+      "actual_home_margin": 1.7776096822995462
     }
   ],
   "vs_book": [

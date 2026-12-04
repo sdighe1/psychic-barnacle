@@ -115,9 +115,9 @@ markets:
       line_sd: 18.0             # sd of game totals used to turn the ladder into a line
     fees:
       # Kalshi fee = coef * C * P * (1-P), rounded up; series fee_type
-      # quadratic_with_maker_fees (makers pay maker_multiplier x). The coefficient
-      # is from Kalshi's published schedule (PDF not reachable from this
-      # environment) - VERIFY before relying on backtest P&L.
+      # quadratic_with_maker_fees (makers pay maker_multiplier x). coef 0.07 checked
+      # against the worked example in docs.kalshi.com/getting_started/fee_rounding
+      # (1 contract at $0.055 -> model fee $0.00363825 = 0.07 * 0.055 * 0.945).
       taker_coef: 0.07
       maker_multiplier: 0.25
       rounding: cent            # cent (conservative) | micro | none
@@ -131,8 +131,9 @@ model:
   splits:
     burn_in: ["2020-21"]        # first season: no previous season to blend with; warms up, not scored
     tune: ["2021-22", "2022-23", "2023-24"]
-    validate: ["2024-25"]
-    holdout: ["2025-26", "2026-27"]
+    validate: ["2024-25"]       # model choices (Phase 4 selection) were made here
+    market_validate: ["2025-26"]  # Phase 5: first full Kalshi season; strategy settings are chosen here
+    holdout: ["2026-27"]        # sealed: scored once, at the end (--stage backtest --final)
 
   ratings:   # see src/features/ratings.py. The six tuned values below are the grid-search best on the
              # tune seasons (`--stage tune`, reports/rating_tuning.md); the rest are fixed defaults.
@@ -180,3 +181,21 @@ model:
       pace_half_life_days: [7, 10, 14, 20, 30, 45, 90]
       pace_prior_games: [1, 2, 3, 5, 10]
       pace_carryover: [0.5, 0.75, 1.0]
+
+# ---------------------------------------------------------------------------
+# Phase 5: backtest against the market (src/backtest/). Research only: no orders.
+backtest:
+  snapshot: t1h                 # decide on the price about 1 hour before tip-off
+  close_snapshot: close         # closing price, for closing-line value
+  markets: [winner, total]      # home-win contract; totals ladder ("over k")
+  contracts: 100                # per bet (one bet per game per market)
+  thresholds: [0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.075, 0.10]   # minimum edge, $ per $1 contract after fees
+  max_spread: 0.05              # skip quotes wider than this (ask - bid)
+  max_quote_age_minutes: 30     # skip stale quotes
+  min_price: 0.05               # skip longshots / near-certainties
+  max_price: 0.95
+  min_bets: 100                 # the chosen threshold needs at least this many bets on market_validate
+  bootstrap_reps: 10000         # ROI interval: resample bets
+  seed: 20251021
+  calibration_bins: 10
+
