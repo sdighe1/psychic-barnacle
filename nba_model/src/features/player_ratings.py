@@ -402,6 +402,7 @@ def score_params(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.Dat
 
 
 _WORKER: dict[str, Any] = {}
+_BLAS_THREADS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
 
 
 def _init_worker(*args: Any) -> None:
@@ -422,12 +423,20 @@ def tune(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.DataFrame, 
     if it beats the current score. Stops when a full round changes nothing (or after ``rounds``). Every
     evaluated setting is returned. Deterministic: the result does not depend on ``processes``.
     """
+    import multiprocessing
+    import os
     from concurrent.futures import ProcessPoolExecutor
 
     cur = start or RapmParams()
     cache: dict[tuple, dict[str, float]] = {}
     args = (games, stints, player_games, base_pred, tune_seasons)
-    pool = ProcessPoolExecutor(processes, initializer=_init_worker, initargs=args) if processes > 1 else None
+    saved_env = {k: os.environ.get(k) for k in _BLAS_THREADS}
+    pool = None
+    if processes > 1:
+        # fresh ("spawn") workers with one linear-algebra thread each: n workers x n threads oversubscribes the CPU
+        os.environ.update({k: "1" for k in _BLAS_THREADS})
+        pool = ProcessPoolExecutor(processes, mp_context=multiprocessing.get_context("spawn"),
+                                   initializer=_init_worker, initargs=args)
 
     def key(p: RapmParams) -> tuple:
         return tuple(sorted(p.__dict__.items()))
@@ -456,6 +465,11 @@ def tune(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.DataFrame, 
     finally:
         if pool is not None:
             pool.shutdown()
+        for k, v in saved_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
     rows = [{**dict(k), **v} for k, v in cache.items()]
     return {"best": cur.__dict__, "best_cv_rmse_blend": best,
             "evaluated": sorted(rows, key=lambda r: r["cv_rmse_blend"])}
