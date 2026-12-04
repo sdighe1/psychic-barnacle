@@ -239,6 +239,9 @@ def write_report(res: Any, reports: Path, tag: str = "") -> Path:
                "best-looking threshold.", "", _t(v["selection_check"])]
         if "holdout_at_chosen" in v:
             md += ["**Holdout at the chosen threshold:**", "", _t([v["holdout_at_chosen"]], cols[1:])]
+        elif res.report.get("final") and ch is None:
+            md += ["**Holdout:** the rule chose no threshold, so the strategy fixed in advance places **no bets** on "
+                   "the holdout; its rows in the table above are for information only.", ""]
     md += ["## Reading this report", "",
            "* A real edge should show up as **positive CLV** (prices moving toward the bets) before it shows up "
            "reliably in ROI; ROI over a few hundred bets is dominated by noise (see the intervals).",

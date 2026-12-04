@@ -365,6 +365,10 @@ gap (see below). The holdout seasons are not evaluated yet.
 
 ## Adjustments (Phase 4 and 4b)
 
+*Phase 4c added the `player_ratings` group, which replaced the missing-player margin features; see
+[Player ratings](#player-ratings-from-play-by-play-phase-4c) for the current selection. This section
+records Phase 4 and 4b as they were run.*
+
 Feature groups are added **one at a time** on top of the baseline. Each is kept
 only if it improves out-of-sample error. Phase 4 tried rest, travel and missing
 players; Phase 4b added postseason, shooting luck and altitude. Code:
@@ -494,15 +498,15 @@ tuning), group `player_ratings` in `src/model/adjusted.py`. Tuning report:
 weighted by its length (a full game = 1). A player's rating is his margin per 48 minutes relative to
 an average player. The fit is ridge regression: each player is pulled toward a **box-score prior**
 (0.5 × his Game Score value per 48 minutes, shrunk toward average by 250 minutes) with a weight of 25
-full games. Older stints count half after 730 days, so last season still counts. The ratings are
+full games. Older stints count half after 365 days, so last season still counts. The ratings are
 re-solved before every tip-off from games already public (~30 s for all seven seasons).
 
-**Team strength from who plays.** Each player who appears and is expected to play ≥ 10 minutes
+**Team strength from who plays.** Each player who appears and is expected to play ≥ 14 minutes
 (decayed average when playing) contributes `rating × expected minutes`. Minutes are scaled to the
 team's 240, and minutes nobody known covers (depleted rosters, call-ups, debuts) are played at a
-replacement rating of −4. `rapm_diff` = home − away strength. Players expected under 10 minutes
-are left out because they mostly appear in blowouts (counting them would leak the result; the
-tuning confirms that including them does worse, not better). The same formula over the team's
+replacement rating of −3. `rapm_diff` = home − away strength. Players expected under 14 minutes
+are left out because they mostly appear in blowouts, so counting them would leak the result. The
+tuning agrees: counting everyone who appears does worse, not better. The same formula over the team's
 usual lineup gives `rapm_usual_diff`; the difference, `rapm_avail_diff`, is the part that comes
 from who is in or out today.
 
@@ -510,7 +514,64 @@ from who is in or out today.
 rotation cut, replacement rating and the box-score prior. The criterion is leave-one-season-out
 RMSE of `margin ~ baseline margin + rapm_diff + home site`; seasons after 2023-24 are never computed.
 
-RESULTS_PLACEHOLDER
+Tuning criterion (lower is better): the Phase 3 baseline alone scores 13.86. Adding RAPM with
+the first settings tried (730-day half-life, ridge 12, no box prior, games with too few known
+minutes left blank) gives 13.51. Covering missing minutes at replacement level gives 13.50, the
+box-score prior 13.48, and the final settings 13.47. The top settings differ by under 0.01, so
+the results are not sensitive to them.
+
+**Selection** (`reports/adjustments.md`; same rules as Phase 4, `player_ratings` tried after travel):
+
+| step | CV log loss | validate log loss | CV / validate total RMSE | result |
+|---|---|---|---|---|
+| baseline | 0.6320 | 0.6090 | 18.55 / 18.22 | |
+| + rest | 0.6292 | 0.6044 | 18.54 / 18.27 | margin kept |
+| + travel | 0.6295 | 0.6044 | 18.55 / 18.22 | dropped |
+| + player ratings, added to the baseline | 0.6175 | 0.5954 | — | |
+| + player ratings, blended with the team ratings | 0.6108 | 0.5931 | — | **kept** |
+| + missing players (box) | 0.6107 | 0.5932 | 18.51 / 18.17 | margin dropped (validate worse); **totals kept** |
+| + postseason | 0.6108 | 0.5934 | 18.39 / 18.09 | **totals kept** |
+| + shooting luck | 0.6107 | 0.5918 | 18.38 / 18.08 | dropped (CV gain < 0.0005) |
+| + altitude, + scale | 0.6109, 0.6108 | 0.5934, 0.5931 | — | dropped |
+
+* **Coefficients:** `rapm_diff` 0.62 (0.04) and `rating_diff_pts` −0.65 (0.06). The margin is
+  therefore about 0.35 × the team-rating difference + 0.62 × the player-rating difference + home
+  edge + rest. The players carry most of the weight.
+* **Missing players.** The player ratings already price who is out, so the Phase 4 missing-player
+  margin features no longer add anything. Their totals part (missing scorers lower the total) stays.
+
+**Results** (Phase 4b model → Phase 4c model):
+
+| | log loss | margin RMSE | total RMSE |
+|---|---|---|---|
+| tune, leave-one-season-out CV | 0.6177 → **0.6108** | 13.56 → 13.45 | 18.39 → 18.39 |
+| validate 2024-25 | 0.5950 → **0.5931** | 14.03 → 13.97 | 18.09 → 18.09 |
+| 2025-26, walk-forward (log loss on the 1,308 Kalshi-priced games) | 0.5878 → **0.5855** | 14.32 → 14.22 | — |
+
+On 2025-26 the paired difference is −0.0023 ± 0.0023 (2024-25: −0.0020 ± 0.0026). The validate gap
+to the sportsbook close falls from 0.009 to 0.0075. Against Kalshi on 2025-26 the model now beats
+the price 24 hours out (0.5872) but still trails it at 6h (0.5808), 1h (0.5771) and close (0.5766),
+and trails the sportsbook close (0.5786).
+
+* **Still no information beyond the price.** Model coefficient given the 1h price: 0.03 ± 0.24
+  (given the close: −0.05 ± 0.25).
+* **No strategy.** With the 4c model, the threshold rule fixed in Phase 5 (best ROI on 2025-26
+  with ≥ 100 bets, only if positive) chooses **no bets** for winners and totals. Every threshold with
+  ≥ 100 bets loses (winners at edge ≥ 0: 967 bets, −3.9%, 95% CI −10.6% … +2.6%, net CLV −1.5c;
+  totals: 1,035 bets, −6.4%). The half-season check again turns the best in-sample threshold into a
+  loss out of sample (winners +3.9% → −12.0%; totals +37.7% → −17.8%).
+* **Late moves.** The availability part now includes the player ratings' who-is-in-or-out term
+  (`rapm_avail_diff`). The 1h→close move tracks it at 0.12 ± 0.01 per unit of probability, the
+  same lookahead signal as in Phase 5. In quiet games (392) the market drifts toward the model by
+  0.036 ± 0.012 per unit of disagreement (Phase 5: 0.02 ± 0.01): real, but far below the cost of
+  trading.
+
+**Compressed probabilities: checked, not worth fixing.** Out of sample the margin is still
+stretched (slope 1.07 on 2024-25, 1.11 on 2025-26). But σ compensates: the best possible stretch
+of `margin/σ`, chosen with hindsight on each season itself, would lower log loss by only 0.0001
+(2024-25) and 0.0004 (2025-26), and the in-season slope varies across tune seasons (0.86 to 1.06).
+No fix was added. The model's bets lean to underdogs because it disagrees with the market, not
+because of the scale.
 
 ## Backtest against the market (Phase 5)
 
@@ -541,7 +602,8 @@ still fitted on 2021-22 → 2023-24, with its choices made on 2024-25.
 * **Threshold rule:** the best ROI on 2025-26 with at least 100 bets, and only if that ROI is
   positive. A half-season check chooses on one half and scores the other.
 
-**Results, 2025-26** (`reports/backtest.md`):
+**Results, 2025-26, Phase 5 model** (before Phase 4c; the current numbers are in the Phase 4c
+section and `reports/backtest.md`):
 
 | home win, 1,308 games | log loss | Brier |
 |---|---|---|
@@ -588,13 +650,12 @@ still fitted on 2021-22 → 2023-24, with its choices made on 2024-25.
   the market drifts toward the model by only 0.02 ± 0.01 per unit of disagreement, far below
   the cost of trading.
 
-**Conclusion.** The current model does not beat the Kalshi price an hour before tip-off,
-and nothing here would survive fees. The pre-registered thresholds (winner 10c, totals 7.5c)
-are kept for the final holdout run; that run's ROI is expected to be noise around a small
-loss. Where improvement could come from:
-* better player values, from play-by-play (Phase 4c);
-* fixing the compressed probabilities;
-* real pre-game injury reports, which would also remove the lookahead advantage.
+**Conclusion (Phase 5).** The Phase 5 model did not beat the Kalshi price an hour before tip-off,
+and nothing here would survive fees. Phase 4c then improved the model (better player values) and
+checked the compressed probabilities (not a real loss). The threshold rule, applied to the new
+model, now chooses no bets at all. The final holdout run therefore scores the model against Kalshi
+on 2026-27, and the strategy fixed in advance places no bets. What could still help is real
+pre-game injury reports, which would also remove the lookahead advantage (Phase 6 logs them live).
 
 **`backtest_predictions`** / **`backtest_bets`** (`data/processed/`):
 * `backtest_predictions`: walk-forward pre-game predictions per game, with `players_margin`
