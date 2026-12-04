@@ -88,7 +88,8 @@ def simulate_players(games: pd.DataFrame, roster: int = 10, p_absent: float = 0.
                              "ftm": 1.0, "fta": 2.0, "oreb": 1.0, "dreb": 3.0, "ast": 2.0, "stl": 1.0,
                              "blk": 0.0, "tov": 1.0, "pf": 2.0,
                              "plus_minus": float(rng.normal(0, 8)) if played else np.nan,
-                             "did_not_play": not played, "played": played, "is_home": home, "opponent": opp,
+                             "did_not_play": not played, "played": played, "starter": played and k < 5,
+                             "is_home": home, "opponent": opp,
                              "season": g.season, "tipoff_utc": g.tipoff_utc,
                              "result_available_utc": g.result_available_utc})
     return pd.DataFrame(rows)
@@ -109,12 +110,17 @@ def simulate_team_box(games: pd.DataFrame, seed: int = 0, p3: float = 0.36, pft:
 
 
 def simulate_stints(games: pd.DataFrame, player_games: pd.DataFrame, ratings: dict[str, float],
-                    hca: float = 3.0, stints_per_game: int = 12, noise: float = 13.0, seed: int = 0) -> pd.DataFrame:
+                    hca: float = 3.0, stints_per_game: int = 12, noise: float = 13.0, seed: int = 0,
+                    scoring: dict[str, float] | None = None, total_noise: float = 0.0,
+                    shots: bool = False) -> pd.DataFrame:
     """Stints (``src.ingest.pbp.STINT_COLUMNS``) whose margins follow the given player ratings.
 
     Each stint is ``2880 / stints_per_game`` seconds; lineups are five of the players who played, drawn
     with probability proportional to minutes. Stint margin = length share x (home edge + sum of home ratings
-    - sum of away ratings) + normal noise (``noise`` = SD over a whole game).
+    - sum of away ratings) + normal noise (``noise`` = SD over a whole game). With ``scoring``, the stint
+    total = share x (216 + sum of all ten players' scoring effects) + normal noise (``total_noise``). With
+    ``shots``, each side's 3-point and free-throw attempts and makes are drawn (36% / 78%) and their luck
+    (makes above expectation, in points) is added to that side's points.
     """
     rng = np.random.default_rng(seed)
     played = player_games[player_games["minutes"].fillna(0) > 0]
@@ -135,7 +141,23 @@ def simulate_stints(games: pd.DataFrame, player_games: pd.DataFrame, ratings: di
             h, a = lineups
             m = share * (site * hca + sum(ratings[p] for p in h) - sum(ratings[p] for p in a)) \
                 + rng.normal(0, noise * np.sqrt(share))
+            tot = 18.0
+            if scoring is not None:
+                tot = share * (216.0 + sum(scoring[p] for p in (*h, *a))) + rng.normal(0, total_noise * np.sqrt(share))
+            hp, ap = tot / 2 + m / 2, tot / 2 - m / 2
+            extra: dict[str, float] = {}
+            if shots:
+                for side in ("h", "a"):
+                    f3a, fta = rng.poisson(3.0), rng.poisson(2.0)
+                    f3m, ftm = rng.binomial(f3a, 0.36), rng.binomial(fta, 0.78)
+                    extra.update({f"{side}_fg3a": f3a, f"{side}_fg3m": f3m, f"{side}_fta": fta, f"{side}_ftm": ftm})
+                    luck = 3 * (f3m - 0.36 * f3a) + (ftm - 0.78 * fta)
+                    if side == "h":
+                        hp += luck
+                    else:
+                        ap += luck
             rows.append({"game_id": g.game_id, "period": 1 + k * 4 // stints_per_game, "start_s": k * sec,
-                         "end_s": (k + 1) * sec, "seconds": sec, "home_pts": 9.0 + m / 2, "away_pts": 9.0 - m / 2,
-                         **{f"h{i + 1}": p for i, p in enumerate(h)}, **{f"a{i + 1}": p for i, p in enumerate(a)}})
+                         "end_s": (k + 1) * sec, "seconds": sec, "home_pts": hp, "away_pts": ap,
+                         **{f"h{i + 1}": p for i, p in enumerate(h)}, **{f"a{i + 1}": p for i, p in enumerate(a)},
+                         **extra})
     return pd.DataFrame(rows)

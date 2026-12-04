@@ -13,6 +13,12 @@ Groups, tried in order (``model.adjustments.order``):
   appear (:mod:`src.features.player_ratings`). Variants: ``player_ratings`` (``rapm_diff`` alone, added to
   the baseline) and ``player_ratings_blend`` (``rapm_diff`` and the baseline's own rating difference, so the
   fit chooses the weights of the two). Margin only.
+* ``player_totals`` (Phase 4d): the same players' **scoring** ratings (points per 48 they add to the game
+  total), summed over both teams. Variants: ``player_totals`` (``rapm_total_sum`` alone) and
+  ``player_totals_blend`` (plus the baseline's own team part of the total, ``rating_total_dev_pts``).
+  Totals only.
+* ``totals_drift`` (Phase 4d): how far totals have recently landed above the baseline's prediction
+  (:mod:`src.features.drift`). Totals only.
 * ``players``: missing-player value. Variants: ``players_box`` (Game Score), ``players_pm`` (plus-minus)
   and ``players_both``; the best one by tune-season cross-validation is the candidate. Margin: home minus
   away; totals: sum of both teams.
@@ -45,6 +51,8 @@ import numpy as np
 import pandas as pd
 
 from ..core.config import Config
+from ..features.drift import DriftParams, recent_total_bias
+from ..features.minutes import MinutesParams, expected_minutes
 from ..features.player_ratings import FEATURES as RAPM_FEATURES
 from ..features.player_ratings import RapmParams, rapm_features
 from ..features.players import PlayerParams, appearances, missing_player_features
@@ -62,6 +70,9 @@ GROUPS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "travel": (("travel_kkm_diff", "tz_east_diff", "tz_west_diff"), ()),
     "player_ratings": (("rapm_diff",), ()),
     "player_ratings_blend": (("rapm_diff", "rating_diff_pts"), ()),
+    "player_totals": ((), ("rapm_total_sum",)),
+    "player_totals_blend": ((), ("rapm_total_sum", "rating_total_dev_pts")),
+    "totals_drift": ((), ("total_bias_recent",)),
     "players_box": (("miss_box_diff", "miss_min_diff"), ("miss_box_sum", "miss_min_sum")),
     "players_pm": (("miss_pm_diff", "miss_min_diff"), ("miss_pm_sum", "miss_min_sum")),
     "players_both": (("miss_box_diff", "miss_pm_diff", "miss_min_diff"), ("miss_box_sum", "miss_pm_sum", "miss_min_sum")),
@@ -72,10 +83,12 @@ GROUPS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "scale": (("rating_diff_pts",), ()),
 }
 VARIANTS = {"player_ratings": ("player_ratings", "player_ratings_blend"),
+            "player_totals": ("player_totals", "player_totals_blend"),
             "players": ("players_box", "players_pm", "players_both"), "shot_luck": ("shot_luck", "shot_luck_split")}
-DEFAULT_ORDER = ("rest", "travel", "player_ratings", "players", "postseason", "shot_luck", "altitude", "scale")
+DEFAULT_ORDER = ("rest", "travel", "player_ratings", "player_totals", "players", "postseason", "shot_luck",
+                 "totals_drift", "altitude", "scale")
 EXTRA_COLUMNS = ("players_known", "n_missing_home", "n_missing_away", "rapm_usual_diff", "rapm_avail_diff",
-                 "rapm_known")
+                 "rapm_known", "rapm_total_home", "rapm_total_away")
 
 
 # --------------------------------------------------------------- features ---
@@ -88,6 +101,7 @@ def build_features(cfg: Config, games: pd.DataFrame, player_games: pd.DataFrame,
     :mod:`src.features.players`); games without player rows get 0 for the missing-player features and the
     baseline's rating difference for ``rapm_diff``. Shooting-luck features need ``team_games`` and the
     baseline's ``rating_params``, player ratings need ``stints``; without them they are 0 (never selected).
+    The minutes model (when ``player_ratings.minutes_model`` is 1) is fitted on the tune seasons only.
     """
     acfg = cfg["model"].get("adjustments", {})
     rt = rest_travel(games, ScheduleParams.from_config(acfg.get("schedule")))
@@ -103,15 +117,26 @@ def build_features(cfg: Config, games: pd.DataFrame, player_games: pd.DataFrame,
         log.warning("no team box scores given: shooting-luck features set to 0")
         f = f.assign(**{c: 0.0 for c in LUCK_FEATURES})
     if stints is not None:
-        rp = rapm_features(games, stints, player_games, appear, RapmParams.from_config(acfg.get("player_ratings")))
+        rparams = RapmParams.from_config(acfg.get("player_ratings"))
+        minutes = None
+        if rparams.minutes_model:
+            tune_seasons = [s for s, v in B.season_splits(cfg).items() if v == "tune"]
+            minutes, mm = expected_minutes(games, player_games, appear, tune_seasons,
+                                           MinutesParams.from_config(acfg.get("minutes")))
+            log.info("minutes model: %d tune player-games, in-sample MAE %.2f", mm.n_train, mm.mae_train)
+        rp = rapm_features(games, stints, player_games, appear, rparams, minutes=minutes)
         f = f.merge(rp, on="game_id", how="left")
         f["rapm_known"] = f["rapm_diff"].notna()
         f["rapm_diff"] = f["rapm_diff"].fillna(f["rating_diff_pts"])
         f["rapm_usual_diff"] = f["rapm_usual_diff"].fillna(f["rating_diff_pts"])
         f["rapm_avail_diff"] = f["rapm_avail_diff"].fillna(0.0)
+        f["rapm_total_sum"] = f["rapm_total_sum"].fillna(f["rating_total_dev_pts"])
     else:
         log.warning("no stints given: player-rating features set to 0")
         f = f.assign(**{c: 0.0 for c in RAPM_FEATURES}, rapm_known=False)
+    f = f.merge(recent_total_bias(games, baseline_pred, DriftParams.from_config(acfg.get("totals_drift"))),
+                on="game_id", how="left")
+    f["total_bias_recent"] = f["total_bias_recent"].fillna(0.0)
     f["rest_diff"] = f["rest_home"] - f["rest_away"]
     f["b2b_sum"] = f["b2b_home"] + f["b2b_away"]
     f["travel_kkm_diff"] = (f["travel_km_home"] - f["travel_km_away"]) / 1000.0
@@ -238,7 +263,9 @@ def select(f: pd.DataFrame, order: Sequence[str], sigma_method: str = "probit", 
             m_new = tuple(dict.fromkeys(sel.margin_features + mf))
             t_new = tuple(dict.fromkeys(sel.total_features + tf))
             tried.append((c, m_new, t_new, evaluate_candidate(f, m_new, t_new, sigma_method)))
-        best = min(tried, key=lambda x: x[3]["cv"]["logloss"])
+        # totals-only groups: pick the variant by total RMSE (log loss does not move)
+        crit = "logloss" if any(GROUPS[c][0] for c in cands) else "total_rmse"
+        best = min(tried, key=lambda x: x[3]["cv"][crit])
         for c, _, _, res in tried:
             if c != best[0]:
                 sel.steps.append(_row(group, c, res, margin_kept=None, total_kept=None, note="variant not chosen"))

@@ -13,7 +13,8 @@ is on the court when a period starts, so:
 
 Events are ordered by period, then game clock, then ``sequence_number`` (the sequence alone is not always
 chronological: corrections are appended). A stint ends at every substitution and at the end of each period. Its points are the change in the
-running score; its length is game-clock seconds. Zero-length stints (several substitutions at one
+running score; its length is game-clock seconds. It also counts each side's 3-point and free-throw
+attempts and makes (``h_fg3a`` ... ``a_ftm``; the shooter's side, ``points_attempted`` 3 or 1). Zero-length stints (several substitutions at one
 stoppage) carry no weight later. Player ids are ESPN athlete ids as strings, as in ``player_games``.
 QA per game: share of game time with a valid 5 + 5 lineup and the mean absolute difference between each
 player's stint minutes and his box-score minutes.
@@ -30,6 +31,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq
 
 from ..core.config import Config
 from ..core.http import PoliteSession
@@ -41,12 +43,15 @@ log = logging.getLogger(__name__)
 
 KIND = "play_by_play"
 COLUMNS = ["game_id", "period_number", "sequence_number", "type_text", "clock_minutes", "clock_seconds",
-           "home_score", "away_score", "athlete_id_1", "athlete_id_2", "athlete_id_3"]
+           "home_score", "away_score", "athlete_id_1", "athlete_id_2", "athlete_id_3", "points_attempted",
+           "scoring_play"]
+SHOTS = ("fg3a", "fg3m", "fta", "ftm")
 IGNORE_FOR_LINEUP = ("Technical Foul", "Double Technical Foul", "Ejection", "Delay Technical",
                      "Hanging Technical Foul", "Excess Timeout Technical", "Too Many Players Technical")
 SIDES = ("home", "away")
 STINT_COLUMNS = ["game_id", "period", "start_s", "end_s", "seconds", "home_pts", "away_pts",
-                 *[f"h{i}" for i in range(1, 6)], *[f"a{i}" for i in range(1, 6)]]
+                 *[f"h{i}" for i in range(1, 6)], *[f"a{i}" for i in range(1, 6)],
+                 *[f"h_{x}" for x in SHOTS], *[f"a_{x}" for x in SHOTS]]
 
 
 def period_length(p: int) -> float:
@@ -95,6 +100,9 @@ def _prepare(ev: pd.DataFrame) -> pd.DataFrame:
     for i in (1, 2, 3):
         ev[f"_a{i}"] = _ids(ev[f"athlete_id_{i}"])
     ev["_seq"] = pd.to_numeric(ev["sequence_number"], errors="coerce")
+    ev["_pa"] = pd.to_numeric(ev["points_attempted"], errors="coerce").fillna(0).astype(int) \
+        if "points_attempted" in ev.columns else 0
+    ev["_made"] = ev["scoring_play"].fillna(False).astype(bool) if "scoring_play" in ev.columns else False
     ev["_rem"] = ev["clock_minutes"].astype(float) * 60 + ev["clock_seconds"].astype(float)
     return ev.sort_values(["game_id", "period_number", "_rem", "_seq"], ascending=[True, True, False, True],
                           kind="stable")
@@ -138,10 +146,12 @@ def parse_game(ev: pd.DataFrame, side: dict[str, str], starters: dict[str, list[
     rows: list[dict[str, Any]] = []
     on: dict[str, list[str]] = {s: list(starters.get(s, [])) for s in SIDES}
     score = (0.0, 0.0)
+    shots = {s: dict.fromkeys(SHOTS, 0) for s in SIDES}          # running counts per side
     for p, evp in ev.groupby("period_number", sort=True):
         p = int(p)
         t0, plen = period_start(p), period_length(p)
         recs = list(zip(evp["type_text"].tolist(), evp["_a1"].tolist(), evp["_a2"].tolist(), evp["_a3"].tolist()))
+        pas, made = evp["_pa"].to_numpy(int), evp["_made"].to_numpy(bool)
         remaining = evp["_rem"].to_numpy(float)
         hs, as_ = evp["home_score"].to_numpy(float), evp["away_score"].to_numpy(float)
         if p > 1:
@@ -151,6 +161,7 @@ def parse_game(ev: pd.DataFrame, side: dict[str, str], starters: dict[str, list[
         valid = start is not None
         on = {s: list(start[s]) for s in SIDES} if valid else {s: [] for s in SIDES}
         st_t, st_score = t0, score
+        st_shots = {s: dict(shots[s]) for s in SIDES}
 
         def close(t_end: float, sc: tuple[float, float]) -> None:
             if valid and all(len(on[s]) == 5 for s in SIDES):
@@ -158,10 +169,15 @@ def parse_game(ev: pd.DataFrame, side: dict[str, str], starters: dict[str, list[
                              "seconds": max(t_end - st_t, 0.0), "home_pts": sc[0] - st_score[0],
                              "away_pts": sc[1] - st_score[1],
                              **{f"h{i + 1}": x for i, x in enumerate(sorted(on["home"]))},
-                             **{f"a{i + 1}": x for i, x in enumerate(sorted(on["away"]))}})
+                             **{f"a{i + 1}": x for i, x in enumerate(sorted(on["away"]))},
+                             **{f"{s[0]}_{x}": shots[s][x] - st_shots[s][x] for s in SIDES for x in SHOTS}})
 
         for k, (typ, a1, a2, _a3) in enumerate(recs):
             sc = (hs[k], as_[k]) if np.isfinite(hs[k]) and np.isfinite(as_[k]) else score
+            if pas[k] in (1, 3) and a1 in side:
+                kind = "fg3" if pas[k] == 3 else "ft"
+                shots[side[a1]][f"{kind}a"] += 1
+                shots[side[a1]][f"{kind}m"] += int(made[k])
             if typ == "Substitution" and a1 in side and a2 in side and side[a1] == side[a2]:
                 t = max(t0 + plen - remaining[k], st_t) if np.isfinite(remaining[k]) else st_t
                 close(t, sc)
@@ -173,6 +189,7 @@ def parse_game(ev: pd.DataFrame, side: dict[str, str], starters: dict[str, list[
                 if a1 not in on[s]:
                     on[s].append(a1)
                 st_t, st_score = t, sc
+                st_shots = {s: dict(shots[s]) for s in SIDES}
             score = sc
         close(t0 + plen, score)
     return rows
@@ -187,7 +204,9 @@ def build_stints(pbp: pd.DataFrame, player_games: pd.DataFrame) -> tuple[pd.Data
                                "player_id"].tolist() for s in SIDES}
                 for gid, g in pg.groupby("game_id", sort=False)}
     box_min = pg.set_index(["game_id", "player_id"])["minutes"].astype(float)
-    ev = _prepare(pbp[COLUMNS])
+    box_shots = (pg.assign(**{c: pd.to_numeric(pg[c], errors="coerce") if c in pg.columns else np.nan
+                              for c in ("fg3a", "fta")}).groupby("game_id")[["fg3a", "fta"]].sum(min_count=1))
+    ev = _prepare(pbp[[c for c in COLUMNS if c in pbp.columns]])
     out, qa = [], []
     for gid, g in ev.groupby("game_id", sort=False):
         if gid not in side_of:
@@ -203,12 +222,16 @@ def build_stints(pbp: pd.DataFrame, player_games: pd.DataFrame) -> tuple[pd.Data
         bm = box_min.loc[gid].dropna() if gid in box_min.index.get_level_values(0) else pd.Series(dtype=float)
         bm = bm[bm > 0]
         diff = float(np.mean([abs(mins.get(p, 0.0) - m) for p, m in bm.items()])) if len(bm) else np.nan
+        gaps = {}
+        for x in ("fg3a", "fta"):
+            box = box_shots[x].get(gid, np.nan) if gid in box_shots.index else np.nan
+            gaps[f"{x}_gap"] = abs(sum(r[f"h_{x}"] + r[f"a_{x}"] for r in rows) - box) if np.isfinite(box) else np.nan
         qa.append({"game_id": gid, "stints": len(rows), "game_seconds": total, "valid_seconds": valid,
-                   "valid_share": valid / total if total else np.nan, "minutes_mae": diff})
+                   "valid_share": valid / total if total else np.nan, "minutes_mae": diff, **gaps})
     return pd.DataFrame(out, columns=STINT_COLUMNS), pd.DataFrame(qa)
 
 
-PARSER_VERSION = 2
+PARSER_VERSION = 3
 
 
 def _sha256(path: Path) -> str:
@@ -242,7 +265,8 @@ def load_stints(cfg: Config, seasons: list[Season], store: RawStore, player_game
             if cs.exists() and cq.exists() and ck.exists() and json.loads(ck.read_text()) == key:
                 st, qa = pd.read_parquet(cs), pd.read_parquet(cq)
         if st is None:
-            st, qa = build_stints(pd.read_parquet(path, columns=COLUMNS), pgs)
+            have = set(pq.read_schema(path).names)          # older files may lack the shot columns
+            st, qa = build_stints(pd.read_parquet(path, columns=[c for c in COLUMNS if c in have]), pgs)
             qa = qa.assign(season=season.label)
             if cache_dir is not None:
                 cache_dir.mkdir(parents=True, exist_ok=True)
@@ -262,9 +286,14 @@ def qa_summary(qa: pd.DataFrame) -> dict[str, Any]:
         return {}
 
     def one(d: pd.DataFrame) -> dict[str, float]:
-        return {"games": int(len(d)), "stints": int(d["stints"].sum()),
-                "valid_share": round(float(d["valid_seconds"].sum() / d["game_seconds"].sum()), 4),
-                "games_valid_below_95pct": int((d["valid_share"] < 0.95).sum()),
-                "minutes_mae_median": round(float(d["minutes_mae"].median()), 3)}
+        full = d[d["valid_share"] >= 1 - 1e-9]
+        out = {"games": int(len(d)), "stints": int(d["stints"].sum()),
+               "valid_share": round(float(d["valid_seconds"].sum() / d["game_seconds"].sum()), 4),
+               "games_valid_below_95pct": int((d["valid_share"] < 0.95).sum()),
+               "minutes_mae_median": round(float(d["minutes_mae"].median()), 3)}
+        for x in ("fg3a", "fta"):                 # fully tracked games: stint attempts = box-score attempts
+            if f"{x}_gap" in d.columns and len(full):
+                out[f"{x}_match_full_games"] = round(float((full[f"{x}_gap"] == 0).mean()), 4)
+        return out
 
     return {"overall": one(qa), "by_season": {str(k): one(d) for k, d in qa.groupby("season", sort=True)}}

@@ -156,7 +156,7 @@ model:
     sigma_method: probit
 
   adjustments:   # Phase 4 (src/model/adjusted.py): tried one group at a time, kept only if out-of-sample error drops
-    order: [rest, travel, player_ratings, players, postseason, shot_luck, altitude, scale]   # variants: best by CV; scale tried last
+    order: [rest, travel, player_ratings, player_totals, players, postseason, shot_luck, totals_drift, altitude, scale]   # variants: best by CV; scale tried last
     min_logloss_gain: 0.0005    # a group must cut out-of-sample log loss at least this much (CV and validate)
     min_total_rmse_gain: 0.01   # ... and total RMSE at least this much for its totals part
     schedule:
@@ -183,6 +183,21 @@ model:
       box_prior_scale: 0.5      # prior mean = this x box-score value per 48 (Game Score); 0 = pull toward 0
       box_prior_minutes: 250    # ... shrunk toward average by this many minutes
       box_half_life_days: 365
+      # Phase 4d
+      luck_weight: 0            # share of 3P / FT shooting luck taken out of each stint's margin (0 = none, 1 = all)
+      luck_weight_total: 0      # ... and out of each stint's total, for the scoring ratings
+      ridge_total: 25           # scoring ratings' pull toward 0, in full games
+      league_prior_attempts: 2000   # league 3P% / FT% = season to date + this many attempts at last season's rate
+      minutes_model: 0          # 1 = expected minutes from the minutes model (model.adjustments.minutes)
+    minutes:                    # Phase 4d (src/features/minutes.py): fitted on the tune seasons
+      long_half_life_days: 30
+      short_half_life_days: 7
+      start_half_life_days: 30
+      share_half_life_days: 60
+      usual_min_minutes: 14     # usual rotation players not appearing count as "minutes to absorb"
+    totals_drift:               # Phase 4d (src/features/drift.py): recent error of the baseline total
+      half_life_days: 7
+      prior_games: 20           # shrink toward 0 by this many games of zero error
 
   tuning:    # grid search on the tune seasons
     margin_grid:
@@ -200,6 +215,10 @@ model:
       replacement_rating: [-1, -2, -3, -4, -6]
       box_prior_scale: [0, 0.25, 0.5, 1.0]
       box_prior_minutes: [250, 500, 1000]
+      minutes_model: [0, 1]
+      luck_weight: [0, 0.25, 0.5, 0.75, 1.0]
+      ridge_total: [10, 25, 50, 100, 200]          # judged by the totals criterion
+      luck_weight_total: [0, 0.25, 0.5, 0.75, 1.0]   # judged by the totals criterion
 
 # ---------------------------------------------------------------------------
 # Phase 5: backtest against the market (src/backtest/). Research only: no orders.

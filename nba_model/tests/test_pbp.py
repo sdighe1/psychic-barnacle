@@ -17,11 +17,16 @@ A = [f"{i}" for i in range(11, 19)]        # away players 11..18
 
 
 def _ev(rows: list[tuple]) -> pd.DataFrame:
-    """Events from ``(period, seq, type, min, sec, home_score, away_score, a1, a2)`` tuples."""
-    return pd.DataFrame([{"game_id": "g1", "period_number": p, "sequence_number": str(seq), "type_text": typ,
-                          "clock_minutes": mn, "clock_seconds": sc, "home_score": hs, "away_score": as_,
-                          "athlete_id_1": a1, "athlete_id_2": a2, "athlete_id_3": None}
-                         for p, seq, typ, mn, sc, hs, as_, a1, a2 in rows])
+    """Events from ``(period, seq, type, min, sec, home_score, away_score, a1, a2[, points_attempted, made])``."""
+    out = []
+    for r in rows:
+        p, seq, typ, mn, sc, hs, as_, a1, a2, *shot = r
+        pa, made = shot if shot else (0, False)
+        out.append({"game_id": "g1", "period_number": p, "sequence_number": str(seq), "type_text": typ,
+                    "clock_minutes": mn, "clock_seconds": sc, "home_score": hs, "away_score": as_,
+                    "athlete_id_1": a1, "athlete_id_2": a2, "athlete_id_3": None, "points_attempted": pa,
+                    "scoring_play": made})
+    return pd.DataFrame(out)
 
 
 SIDE = {**{p: "home" for p in H}, **{p: "away" for p in A}}
@@ -90,6 +95,20 @@ def test_build_stints_qa_and_summary():
     assert qa.iloc[0]["minutes_mae"] == pytest.approx(0.0)
     s = pbp.qa_summary(qa.assign(season="2024-25"))
     assert s["overall"]["games"] == 1 and s["by_season"]["2024-25"]["valid_share"] == 1.0
+
+
+def test_shot_counts_follow_the_shooter_and_the_stint():
+    ev = _ev([(1, 1, "Jump Shot", 11, 30, 3, 0, 1, None, 3, True),           # home 3 made
+              (1, 2, "Free Throw - 1 of 2", 11, 0, 3, 0, 11, None, 1, False),  # away FT missed
+              (1, 3, "Free Throw - 2 of 2", 11, 0, 3, 1, 11, None, 1, True),   # away FT made
+              (1, 4, "Substitution", 6, 0, 3, 1, 6, 1),
+              (1, 5, "Jump Shot", 5, 0, 3, 1, 2, None, 3, False),             # home 3 missed
+              (1, 6, "Layup", 4, 0, 5, 1, 2, None, 2, True)])                  # 2-pointers are not counted
+    rows = pd.DataFrame(pbp.parse_game(ev, SIDE, STARTERS, "g1"))
+    a, b = rows.iloc[0], rows.iloc[1]
+    assert (a["h_fg3a"], a["h_fg3m"], a["a_fta"], a["a_ftm"], a["h_fta"]) == (1, 1, 2, 1, 0)
+    assert (b["h_fg3a"], b["h_fg3m"], b["a_fta"]) == (1, 0, 0)
+    assert rows[["h_fg3a", "a_fta"]].sum().tolist() == [2, 2]
 
 
 def test_load_stints_caches_per_season(cfg, tmp_path, monkeypatch):

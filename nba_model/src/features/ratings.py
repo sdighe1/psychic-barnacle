@@ -295,6 +295,9 @@ def predict_game(r: TeamRatings, home: str, away: str, neutral: bool) -> dict[st
             "hca_eff": 2 * e[_ETA], "pace_hat": pace, "poss_hat": poss, "home_eff_hat": eff_h,
             "away_eff_hat": eff_a, "rating_diff_pts": diff, "hca_pts": hca, "pred_margin": diff + hca,
             "pred_total": (eff_h + eff_a) * poss / 100.0,
+            # the league-average part of the total (average teams at league pace) and the teams' part
+            "league_total_pts": 2 * e[_MU] * pc[_MUP] * r.mean_minutes / 48.0 / 100.0,
+            "rating_total_dev_pts": (eff_h + eff_a) * poss / 100.0 - 2 * e[_MU] * pc[_MUP] * r.mean_minutes / 48.0 / 100.0,
             "home_games": int(r.games_played[h]), "away_games": int(r.games_played[a])}
 
 

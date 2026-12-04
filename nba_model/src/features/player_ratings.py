@@ -1,4 +1,4 @@
-"""Player ratings from play-by-play (RAPM) and team strength from who plays (Phase 4c).
+"""Player ratings from play-by-play (RAPM) and team strength from who plays (Phases 4c, 4d).
 
 **Ratings.** Regularized adjusted plus-minus, fitted on stints (:mod:`src.ingest.pbp`): for each stretch with
 the same ten players on the court::
@@ -11,14 +11,27 @@ players = 0). Weighted least squares with weight ``seconds / 2880`` (a full game
 ``half_life_days`` (so last season counts, less). ``site`` = 0 at neutral sites. Ratings are re-solved before
 every tip-off from the stints of games whose result was public by then (``result_available_utc``).
 
+**Shooting luck** (Phase 4d, ``luck_weight``): a stint's 3-point and free-throw makes are partly luck. Each
+side's ``luck = 3 * (3PM - 3PA * league 3P%) + (FTM - FTA * league FT%)`` and the stint's margin is reduced
+by ``luck_weight * (luck_home - luck_away)`` before fitting (0 = no adjustment, 1 = all of it treated as
+luck). League rates are season to date (results public no later than the game's own) plus
+``league_prior_attempts`` attempts at last season's rate.
+
+**Scoring ratings** (Phase 4d): a second ridge fit of the stint's **total** points per 48 minutes on all ten
+players (``+1`` each) plus a league level: ``tau_p`` = points per 48 a player adds to the game total (offense and
+defense together). Penalty ``ridge_total``, luck share ``luck_weight_total``, prior 0. Team scoring =
+the same 240-minute formula with ``tau`` (uncovered minutes at 0); ``rapm_total_sum`` = home + away.
+
 **Box-score prior** (optional, ``box_prior_scale`` > 0): instead of toward 0, each player is pulled toward
 ``box_prior_scale * 48 * (Game Score - league rate * minutes) / (minutes + box_prior_minutes)``, his decayed
 (``box_half_life_days``) box-score value per 48 minutes, shrunk toward average. It helps most for players with
 little on-court time together with others (rookies, call-ups, early season).
 
 **Team strength.** For each team in a game, over the players who appear (the same stand-in for the
-pre-game injury report as :mod:`src.features.players`) whose **expected minutes** ``m_p`` (decayed average
-when playing, ``minutes_half_life_days``, earlier games only) are at least ``rotation_min_minutes``::
+pre-game injury report as :mod:`src.features.players`) whose **expected minutes** ``m_p`` are at least
+``rotation_min_minutes``. ``m_p`` is the decayed average when playing (``minutes_half_life_days``, earlier games
+only) or, with ``minutes_model`` = 1, the prediction of :mod:`src.features.minutes` (Phase 4d: recent form,
+starts, returning from an absence, teammates out)::
 
     M        = sum_p m_p
     strength = 5 * (sum_p beta_p * m_p + max(240 - M, 0) * replacement_rating) / max(M, 240)
@@ -52,7 +65,9 @@ _DAY = 86400.0
 _GAME_SECONDS = 2880.0
 _REBASE = 30.0               # rebase the scaled sums once exp(rate * dt) exceeds e^30
 FEATURES = ("rapm_home", "rapm_away", "rapm_diff", "rapm_usual_diff", "rapm_avail_diff", "rapm_hca",
-            "rapm_minutes_home", "rapm_minutes_away")
+            "rapm_minutes_home", "rapm_minutes_away", "rapm_total_home", "rapm_total_away", "rapm_total_sum")
+SHOT_COLUMNS = ("h_fg3a", "h_fg3m", "h_fta", "h_ftm", "a_fg3a", "a_fg3m", "a_fta", "a_ftm")
+TOTAL_PARAMS = ("ridge_total", "luck_weight_total")       # tuned on the totals criterion
 HOME = [f"h{i}" for i in range(1, 6)]
 AWAY = [f"a{i}" for i in range(1, 6)]
 
@@ -71,6 +86,11 @@ class RapmParams:
     box_prior_scale: float = 0.5
     box_prior_minutes: float = 250.0
     box_half_life_days: float = 365.0
+    luck_weight: float = 0.0
+    luck_weight_total: float = 0.0
+    ridge_total: float = 25.0
+    league_prior_attempts: float = 2000.0
+    minutes_model: float = 0.0
 
     @classmethod
     def from_config(cls, d: Mapping[str, Any] | None) -> "RapmParams":
@@ -92,16 +112,45 @@ def _rate(half_life: float) -> float:
 
 @dataclass
 class _GameStats:
-    """One game's contribution: global indices, local ``A`` block and ``b`` (index 0 = home edge)."""
+    """One game's contribution: global indices and local blocks of the margin (``A, b``; index 0 = home edge)
+    and total (``At, bt``; index 0 = league level) systems."""
 
     idx: np.ndarray
     A: np.ndarray
     b: np.ndarray
+    At: np.ndarray
+    bt: np.ndarray
 
 
-def game_stats(stints: pd.DataFrame, index: Mapping[str, int], neutral: Mapping[str, bool]) -> dict[str, _GameStats]:
-    """Per-game sufficient statistics from the stints (index 0 is the home-edge column)."""
+def league_shooting_rates(stints: pd.DataFrame, games: pd.DataFrame, prior_attempts: float = 2000.0,
+                          initial: tuple[float, float] = (0.36, 0.78)) -> dict[str, tuple[float, float]]:
+    """League 3P% and FT% for each game: season to date (results public no later than its own) + prior."""
+    if not set(SHOT_COLUMNS) <= set(stints.columns):
+        return {}
+    per = stints.groupby("game_id")[list(SHOT_COLUMNS)].sum()
+    tot = pd.DataFrame({"fg3a": per["h_fg3a"] + per["a_fg3a"], "fg3m": per["h_fg3m"] + per["a_fg3m"],
+                        "fta": per["h_fta"] + per["a_fta"], "ftm": per["h_ftm"] + per["a_ftm"]})
+    g = games[["game_id", "season", "result_available_utc"]].assign(game_id=lambda d: d["game_id"].astype(str))
+    g = g[g["game_id"].isin(tot.index)].sort_values(["result_available_utc", "game_id"])
+    out: dict[str, tuple[float, float]] = {}
+    prev = initial
+    for _, d in g.groupby("season", sort=True):
+        c = tot.loc[d["game_id"]].cumsum()
+        p3 = (c["fg3m"] + prior_attempts * prev[0]) / (c["fg3a"] + prior_attempts)
+        pft = (c["ftm"] + prior_attempts * prev[1]) / (c["fta"] + prior_attempts)
+        out.update(zip(d["game_id"], zip(p3.to_numpy(float), pft.to_numpy(float))))
+        last = c.iloc[-1]
+        prev = (float(last["fg3m"] / last["fg3a"]) if last["fg3a"] else prev[0],
+                float(last["ftm"] / last["fta"]) if last["fta"] else prev[1])
+    return out
+
+
+def game_stats(stints: pd.DataFrame, index: Mapping[str, int], neutral: Mapping[str, bool],
+               rates: Mapping[str, tuple[float, float]] | None = None, luck_weight: float = 0.0,
+               luck_weight_total: float = 0.0) -> dict[str, _GameStats]:
+    """Per-game sufficient statistics from the stints (margin and total systems; see module docstring)."""
     st = stints[stints["seconds"] > 0]
+    use_luck = (luck_weight or luck_weight_total) and rates and set(SHOT_COLUMNS) <= set(st.columns)
     out: dict[str, _GameStats] = {}
     for gid, g in st.groupby("game_id", sort=False):
         h = g[HOME].to_numpy(str)
@@ -116,8 +165,17 @@ def game_stats(stints: pd.DataFrame, index: Mapping[str, int], neutral: Mapping[
             X[rows, [loc[p] for p in a[:, j]]] = -1.0
         w = g["seconds"].to_numpy(float) / _GAME_SECONDS
         d = (g["home_pts"] - g["away_pts"]).to_numpy(float)
+        tot = (g["home_pts"] + g["away_pts"]).to_numpy(float)
+        if use_luck and str(gid) in rates:
+            p3, pft = rates[str(gid)]
+            lh = 3 * (g["h_fg3m"] - p3 * g["h_fg3a"]) + (g["h_ftm"] - pft * g["h_fta"])
+            la = 3 * (g["a_fg3m"] - p3 * g["a_fg3a"]) + (g["a_ftm"] - pft * g["a_fta"])
+            d = d - luck_weight * (lh - la).to_numpy(float)
+            tot = tot - luck_weight_total * (lh + la).to_numpy(float)
+        Xt = np.abs(X)
+        Xt[:, 0] = 1.0
         idx = np.array([0] + [index[p] for p in players])
-        out[str(gid)] = _GameStats(idx, (X * w[:, None]).T @ X, X.T @ d)
+        out[str(gid)] = _GameStats(idx, (X * w[:, None]).T @ X, X.T @ d, (Xt * w[:, None]).T @ Xt, Xt.T @ tot)
     return out
 
 
@@ -149,6 +207,9 @@ class RapmState:
         self.r = _rate(p.half_life_days)
         self.A = np.zeros((n_players + 1, n_players + 1))
         self.b = np.zeros(n_players + 1)
+        self.At = np.zeros((n_players + 1, n_players + 1))
+        self.bt = np.zeros(n_players + 1)
+        self._tau: np.ndarray | None = None
         self.min_num = _Decayed(_rate(p.minutes_half_life_days), t0)
         self.min_den = _Decayed(_rate(p.minutes_half_life_days), t0)
         self.team_w = _Decayed(_rate(p.share_half_life_days), t0)
@@ -187,13 +248,16 @@ class RapmState:
         if gs is not None:
             if self.r and self.r * (t - self.t0) > _REBASE:
                 f = math.exp(-self.r * (t - self.t0))
-                self.A *= f
-                self.b *= f
+                for m in (self.A, self.b, self.At, self.bt):
+                    m *= f
                 self.t0 = t
             e = math.exp(self.r * (t - self.t0))
-            self.A[np.ix_(gs.idx, gs.idx)] += e * gs.A
+            ix = np.ix_(gs.idx, gs.idx)
+            self.A[ix] += e * gs.A
             self.b[gs.idx] += e * gs.b
-            self._beta = None
+            self.At[ix] += e * gs.At
+            self.bt[gs.idx] += e * gs.bt
+            self._beta = self._tau = None
         for team, pm in minutes.items():
             self.team_w.add(team, 1.0, t)
             for pid, m in pm.items():
@@ -223,27 +287,57 @@ class RapmState:
         self._beta = beta
         return beta
 
+    def ratings_total(self, t: float) -> np.ndarray:
+        """Scoring ratings as of ``t`` (index 0 = league level per 48 minutes). Players never seen are 0."""
+        if self._tau is not None:
+            return self._tau
+        d = math.exp(-self.r * (t - self.t0))
+        act = np.flatnonzero(np.diag(self.At) > 0)
+        tau = np.zeros(len(self.bt))
+        if len(act):
+            A = self.At[np.ix_(act, act)] * d
+            A[np.diag_indices_from(A)] += np.where(act == 0, 1e-3, self.p.ridge_total)
+            try:
+                tau[act] = cho_solve(cho_factor(A, check_finite=False), self.bt[act] * d, check_finite=False)
+            except LinAlgError:
+                tau[act] = np.linalg.lstsq(A, self.bt[act] * d, rcond=None)[0]
+        self._tau = tau
+        return tau
+
     def expected_minutes(self, pid: str) -> float:
         """Decayed average minutes when playing (NaN if never seen)."""
         den = self.min_den.get(pid)
         return self.min_num.get(pid) / den if den > 0 else float("nan")
 
-    def _strength(self, beta: np.ndarray, weights: Mapping[str, float], index: Mapping[str, int]
-                  ) -> tuple[float, float]:
-        num = mins = 0.0
+    def _strength(self, beta: np.ndarray, weights: Mapping[str, float], index: Mapping[str, int],
+                  minutes: Mapping[str, float] | None = None, tau: np.ndarray | None = None
+                  ) -> tuple[float, float, float]:
+        """Margin strength, scoring strength (0 without ``tau``) and known minutes ``M``."""
+        num = tnum = mins = 0.0
         for pid, w in weights.items():
-            m = self.expected_minutes(pid)
+            m = minutes.get(pid, float("nan")) if minutes is not None else self.expected_minutes(pid)
             if not (m >= self.p.rotation_min_minutes) or w <= 0:
                 continue
             j = index.get(pid)
             num += (beta[j] if j is not None else 0.0) * w * m
+            if tau is not None and j is not None:
+                tnum += tau[j] * w * m
             mins += w * m
         fill = max(240.0 - mins, 0.0)
-        return 5.0 * (num + fill * self.p.replacement_rating) / max(mins, 240.0), mins
+        scale = 5.0 / max(mins, 240.0)
+        return scale * (num + fill * self.p.replacement_rating), scale * tnum, mins
 
-    def strength(self, t: float, players: frozenset[str], index: Mapping[str, int]) -> tuple[float, float]:
+    def strength(self, t: float, players: frozenset[str], index: Mapping[str, int],
+                 minutes: Mapping[str, float] | None = None) -> tuple[float, float]:
         """Team strength (margin per 48) with ``players`` appearing, and the known expected minutes ``M``."""
-        return self._strength(self.ratings(t, index), {p: 1.0 for p in players}, index)
+        s, _, m = self._strength(self.ratings(t, index), {p: 1.0 for p in players}, index, minutes)
+        return s, m
+
+    def strengths(self, t: float, players: frozenset[str], index: Mapping[str, int],
+                  minutes: Mapping[str, float] | None = None) -> tuple[float, float, float]:
+        """Margin strength, scoring strength (points per 48 added to the total) and known minutes."""
+        return self._strength(self.ratings(t, index), {p: 1.0 for p in players}, index, minutes,
+                              self.ratings_total(t))
 
     def usual_strength(self, t: float, team: str, index: Mapping[str, int]) -> float:
         """Team strength with its usual lineup (players weighted by their share of the team's recent games)."""
@@ -253,7 +347,7 @@ class RapmState:
         shares = {pid: self.appeared.get((team, pid)) / w for pid in self.team_players[team]}
         gone = [pid for pid, s in shares.items() if s < 1e-4]
         self.team_players[team].difference_update(gone)          # long gone; re-added if he plays again
-        return self._strength(self.ratings(t, index), shares, index)[0]
+        return self._strength(self.ratings(t, index), shares, index)[0]          # decayed-average minutes
 
 
 def _minutes_by_game(player_games: pd.DataFrame) -> tuple[dict[str, dict[str, dict[str, float]]],
@@ -279,14 +373,16 @@ def player_index(stints: pd.DataFrame, player_games: pd.DataFrame) -> dict[str, 
     return {p: i + 1 for i, p in enumerate(sorted(ids))}
 
 
-def _setup(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.DataFrame) -> tuple[Any, ...]:
+def _setup(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.DataFrame, p: RapmParams
+           ) -> tuple[Any, ...]:
     g = games.assign(game_id=games["game_id"].astype(str))
     stints = stints.assign(game_id=stints["game_id"].astype(str))
     pg = player_games.assign(game_id=player_games["game_id"].astype(str))
     index = player_index(stints, pg)
     neutral = dict(zip(g["game_id"], g["neutral_site"].fillna(False).astype(bool)))
     mins, gsc = _minutes_by_game(pg)
-    return g, index, game_stats(stints, index, neutral), mins, gsc
+    rates = league_shooting_rates(stints, g, p.league_prior_attempts) if (p.luck_weight or p.luck_weight_total) else {}
+    return g, index, game_stats(stints, index, neutral, rates, p.luck_weight, p.luck_weight_total), mins, gsc
 
 
 def _feed(st: RapmState, t: float, gid: str, stats: Mapping[str, _GameStats], mins: Mapping[str, Any],
@@ -300,7 +396,8 @@ def _feed(st: RapmState, t: float, gid: str, stats: Mapping[str, _GameStats], mi
 
 def rapm_features(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.DataFrame,
                   appear: Mapping[str, Mapping[str, frozenset[str]]], params: RapmParams | None = None,
-                  game_ids: set[str] | None = None) -> pd.DataFrame:
+                  game_ids: set[str] | None = None,
+                  minutes: Mapping[tuple[str, str], Mapping[str, float]] | None = None) -> pd.DataFrame:
     """Team strength from player ratings for every game (or ``game_ids``) as of its tip-off.
 
     Args:
@@ -311,11 +408,15 @@ def rapm_features(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.Da
             get NaN.
         params: Hyperparameters.
         game_ids: Restrict the output to these games.
+        minutes: ``(game_id, team) -> player -> expected minutes`` (:func:`src.features.minutes.as_mapping`);
+            used for the players who appear when ``params.minutes_model`` is 1.
     Returns:
         ``game_id`` + :data:`FEATURES`.
     """
     p = params or RapmParams()
-    g, index, stats, mins, gsc = _setup(games, stints, player_games)
+    if p.minutes_model and minutes is None:
+        raise ValueError("minutes_model = 1 needs the minutes predictions")
+    g, index, stats, mins, gsc = _setup(games, stints, player_games, p)
     tip = g["tipoff_utc"].map(lambda x: x.timestamp() / _DAY)
     st = RapmState(p, len(index), float(tip.min()) if len(g) else 0.0)
     fin = g[g["status"].eq("final")].assign(
@@ -336,12 +437,14 @@ def rapm_features(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.Da
         if ap is None or row.home_team not in ap or row.away_team not in ap:
             rec.update({f: np.nan for f in FEATURES})
         else:
-            sh, mh = st.strength(row.tip, ap[row.home_team], index)
-            sa, ma = st.strength(row.tip, ap[row.away_team], index)
+            mm = (lambda team: minutes.get((row.game_id, team), {})) if p.minutes_model else (lambda team: None)
+            sh, th, mh = st.strengths(row.tip, ap[row.home_team], index, mm(row.home_team))
+            sa, ta, ma = st.strengths(row.tip, ap[row.away_team], index, mm(row.away_team))
             usual = st.usual_strength(row.tip, row.home_team, index) - st.usual_strength(row.tip, row.away_team, index)
             rec.update({"rapm_home": sh, "rapm_away": sa, "rapm_diff": sh - sa, "rapm_usual_diff": usual,
                         "rapm_avail_diff": (sh - sa) - usual, "rapm_hca": float(st.ratings(row.tip, index)[0]),
-                        "rapm_minutes_home": mh, "rapm_minutes_away": ma})
+                        "rapm_minutes_home": mh, "rapm_minutes_away": ma, "rapm_total_home": th,
+                        "rapm_total_away": ta, "rapm_total_sum": th + ta})
         out.append(rec)
     return pd.DataFrame(out, columns=["game_id", *FEATURES])
 
@@ -350,17 +453,18 @@ def ratings_table(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.Da
                   params: RapmParams | None = None) -> pd.DataFrame:
     """Every player's rating and expected minutes as of ``as_of`` (results public before it only)."""
     p = params or RapmParams()
-    g, index, stats, mins, gsc = _setup(games, stints, player_games)
+    g, index, stats, mins, gsc = _setup(games, stints, player_games, p)
     t = as_of.timestamp() / _DAY
     fin = g[g["status"].eq("final") & (g["result_available_utc"] < as_of)].sort_values(
         ["result_available_utc", "game_id"])
     st = RapmState(p, len(index), float(fin["tipoff_utc"].min().timestamp() / _DAY) if len(fin) else t)
     for r in fin.itertuples(index=False):
         _feed(st, r.tipoff_utc.timestamp() / _DAY, r.game_id, stats, mins, gsc)
-    beta = st.ratings(t, index)
+    beta, tau = st.ratings(t, index), st.ratings_total(t)
     d = math.exp(-st.r * (t - st.t0))
-    rows = [{"player_id": pid, "rating": float(beta[j]), "expected_minutes": st.expected_minutes(pid),
-             "weight_games": float(st.A[j, j] * d)} for pid, j in index.items()]
+    rows = [{"player_id": pid, "rating": float(beta[j]), "scoring_rating": float(tau[j]),
+             "expected_minutes": st.expected_minutes(pid), "weight_games": float(st.A[j, j] * d)}
+            for pid, j in index.items()]
     return pd.DataFrame(rows).sort_values("rating", ascending=False, ignore_index=True)
 
 
@@ -376,12 +480,22 @@ def blend_cv_rmse(d: pd.DataFrame, cols: tuple[str, ...] = ("base_pred_margin", 
     return float(np.sqrt(np.concatenate(sq).mean())) if sq else float("nan")
 
 
+def total_cv_rmse(d: pd.DataFrame, cols: tuple[str, ...] = ("rapm_total_sum", "rating_total_dev_pts")) -> float:
+    """Leave-one-season-out RMSE of ``total - base_pred_total ~ cols`` (no intercept) over ``d``'s seasons."""
+    d = d.dropna(subset=[*cols, "total", "base_pred_total"]).assign(resid=lambda x: x["total"] - x["base_pred_total"])
+    return blend_cv_rmse(d.assign(margin=d["resid"]), cols)
+
+
 def score_params(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.DataFrame, base_pred: pd.DataFrame,
-                 params: RapmParams, tune_seasons: list[str]) -> dict[str, float]:
-    """Tune-season criterion for one parameter set; seasons after the last tune season are never computed.
+                 params: RapmParams, tune_seasons: list[str],
+                 minutes: Mapping[tuple[str, str], Mapping[str, float]] | None = None) -> dict[str, float]:
+    """Tune-season criteria for one parameter set; seasons after the last tune season are never computed.
 
     ``cv_rmse_blend``: leave-one-season-out RMSE of ``margin ~ base_pred_margin + rapm_diff + site`` across
-    the tune seasons. ``cv_rmse_rapm``: the same with ``rapm_diff + site`` only.
+    the tune seasons. ``cv_rmse_rapm``: the same with ``rapm_diff + site`` only. ``cv_rmse_total``: the same
+    for the baseline's total error on ``rapm_total_sum + rating_total_dev_pts`` (needs ``pred_total`` and
+    ``rating_total_dev_pts`` in ``base_pred``; NaN otherwise). ``minutes``: the minutes model's predictions
+    (fitted on tune seasons only), needed when ``params.minutes_model`` is 1.
     """
     from .players import appearances
 
@@ -392,13 +506,16 @@ def score_params(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.Dat
     pg = player_games[player_games["game_id"].astype(str).isin(ids)]
     scored = g[g["season"].isin(tune_seasons) & g["status"].eq("final")].assign(
         game_id=lambda x: x["game_id"].astype(str))
-    bp = base_pred[["game_id", "pred_margin"]].rename(columns={"pred_margin": "base_pred_margin"}).assign(
+    keep = [c for c in ("pred_margin", "pred_total", "rating_total_dev_pts") if c in base_pred.columns]
+    bp = base_pred[["game_id", *keep]].rename(columns={"pred_margin": "base_pred_margin",
+                                                       "pred_total": "base_pred_total"}).assign(
         game_id=lambda x: x["game_id"].astype(str))
-    f = rapm_features(g, st, pg, appearances(pg), params, game_ids=set(scored["game_id"]))
+    f = rapm_features(g, st, pg, appearances(pg), params, game_ids=set(scored["game_id"]), minutes=minutes)
     d = scored.merge(f, on="game_id").merge(bp, on="game_id")
     d["site"] = (~d["neutral_site"].fillna(False).astype(bool)).astype(float)
+    tot = total_cv_rmse(d) if {"base_pred_total", "rating_total_dev_pts", "total"} <= set(d.columns) else float("nan")
     return {"games": int(d["rapm_diff"].notna().sum()), "cv_rmse_blend": blend_cv_rmse(d),
-            "cv_rmse_rapm": blend_cv_rmse(d, ("rapm_diff", "site"))}
+            "cv_rmse_rapm": blend_cv_rmse(d, ("rapm_diff", "site")), "cv_rmse_total": tot}
 
 
 _WORKER: dict[str, Any] = {}
@@ -410,18 +527,22 @@ def _init_worker(*args: Any) -> None:
 
 
 def _score_worker(p: RapmParams) -> dict[str, float]:
-    games, stints, player_games, base_pred, tune_seasons = _WORKER["args"]
-    return score_params(games, stints, player_games, base_pred, p, tune_seasons)
+    games, stints, player_games, base_pred, tune_seasons, minutes = _WORKER["args"]
+    return score_params(games, stints, player_games, base_pred, p, tune_seasons, minutes)
 
 
 def tune(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.DataFrame, base_pred: pd.DataFrame,
          grid: Mapping[str, list[float]], tune_seasons: list[str], start: RapmParams | None = None,
-         rounds: int = 3, processes: int = 1) -> dict[str, Any]:
+         rounds: int = 3, processes: int = 1,
+         minutes: Mapping[tuple[str, str], Mapping[str, float]] | None = None) -> dict[str, Any]:
     """Coordinate search on the tune seasons: vary one setting over its grid, keep the best, repeat.
 
     Each setting's values are scored together (in ``processes`` worker processes); the best one is kept
-    if it beats the current score. Stops when a full round changes nothing (or after ``rounds``). Every
-    evaluated setting is returned. Deterministic: the result does not depend on ``processes``.
+    if it beats the current score: ``cv_rmse_total`` for the scoring-rating settings (:data:`TOTAL_PARAMS`,
+    which do not change the margin ratings), ``cv_rmse_blend`` for the rest. Stops when a full round
+    changes nothing (or after ``rounds``). Every evaluated setting is returned. Deterministic: the result
+    does not depend on ``processes``. ``minutes``: minutes-model predictions, needed if ``minutes_model``
+    can be 1.
     """
     import multiprocessing
     import os
@@ -429,7 +550,7 @@ def tune(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.DataFrame, 
 
     cur = start or RapmParams()
     cache: dict[tuple, dict[str, float]] = {}
-    args = (games, stints, player_games, base_pred, tune_seasons)
+    args = (games, stints, player_games, base_pred, tune_seasons, minutes)
     saved_env = {k: os.environ.get(k) for k in _BLAS_THREADS}
     pool = None
     if processes > 1:
@@ -441,25 +562,26 @@ def tune(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.DataFrame, 
     def key(p: RapmParams) -> tuple:
         return tuple(sorted(p.__dict__.items()))
 
-    def score_all(ps: list[RapmParams]) -> list[float]:
+    def score_all(ps: list[RapmParams], crit: str = "cv_rmse_blend") -> list[float]:
         todo = list({key(p): p for p in ps if key(p) not in cache}.values())
         if pool is not None:
             done = list(pool.map(_score_worker, todo))
         else:
-            done = [score_params(*args[:4], p, tune_seasons) for p in todo]
+            done = [score_params(*args[:4], p, tune_seasons, minutes) for p in todo]
         cache.update({key(p): r for p, r in zip(todo, done)})
-        return [cache[key(p)]["cv_rmse_blend"] for p in ps]
+        return [cache[key(p)][crit] for p in ps]
 
     try:
-        best = score_all([cur])[0]
+        score_all([cur])
         for _ in range(rounds):
             changed = False
             for name, values in grid.items():
+                crit = "cv_rmse_total" if name in TOTAL_PARAMS else "cv_rmse_blend"
                 cands = [cur.with_(**{name: v}) for v in values]
-                scores = score_all(cands)
-                i = int(np.argmin(scores))
-                if scores[i] < best - 1e-9:
-                    best, cur, changed = scores[i], cands[i], True
+                scores = score_all(cands, crit)
+                i = int(np.nanargmin(scores)) if not np.all(np.isnan(scores)) else 0
+                if scores[i] < cache[key(cur)][crit] - 1e-9:
+                    cur, changed = cands[i], True
             if not changed:
                 break
     finally:
@@ -471,5 +593,6 @@ def tune(games: pd.DataFrame, stints: pd.DataFrame, player_games: pd.DataFrame, 
             else:
                 os.environ[k] = v
     rows = [{**dict(k), **v} for k, v in cache.items()]
-    return {"best": cur.__dict__, "best_cv_rmse_blend": best,
+    return {"best": cur.__dict__, "best_cv_rmse_blend": cache[key(cur)]["cv_rmse_blend"],
+            "best_cv_rmse_total": cache[key(cur)]["cv_rmse_total"],
             "evaluated": sorted(rows, key=lambda r: r["cv_rmse_blend"])}
