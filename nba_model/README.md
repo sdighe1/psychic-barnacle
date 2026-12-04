@@ -21,6 +21,7 @@ closing lines, and measure closing-line value with **paper trades only**.
 | 4d | Minutes model, scoring ratings for totals, shooting-luck adjustment in the ratings, totals drift | **done** |
 | — | Final holdout run (`--stage backtest --final`, once) | **done** 2026-12-04 (311 games) |
 | 6 | Daily paper-trading log (read-only): projected line-ups, live Kalshi quotes, SQLite log, settlement, running summary | **done** |
+| 6b | Timing and execution study: the model against earlier prices (24 h / 6 h / 1 h), resting orders instead of paying the ask | **done** |
 
 ## Setup
 
@@ -53,11 +54,13 @@ python -m src.build --stage tune                     # grid-search rating hyperp
 python -m src.build --stage tune_rapm                # coordinate search of player-rating settings (Phase 4c/4d, ~15 min)
 python -m src.build --stage live_eval                # Phase 6: cost of projected line-ups, live thresholds (~25 min)
 python -m src.live.daily                             # Phase 6: the daily paper-trading log (read-only)
+python -m src.build --stage research                 # Phase 6b: earlier prices and resting orders (~8 min, offline)
 ```
 
 `--stage all` (the default) runs ingest → process → report → markets → model → adjust → backtest
 (never `--final`).
 `tune`, `tune_rapm` and `live_eval` are run on their own; their results are copied into `config.yaml`.
+`research` is run on its own and changes nothing in `config.yaml`.
 
 Game data takes ~1 minute on first run (21 files, ~10 MB) and ~2 seconds
 afterwards. Play-by-play adds 7 files (~125 MB); turning it into stints takes ~10 s per
@@ -325,6 +328,11 @@ and unresolved Cup bracket slots).
   public at its as-of time (`as_of`). A test swaps the scores of every later game and checks that the
   live predictions are identical. A decision is written once, at the first run inside the window, and is
   never changed; its closing price comes from candles ending at or before tip-off.
+* Phase 6b (timing study): a decision `h` hours before tip-off uses only results public `h` hours before
+  it. Every publication time is pushed back by `h` and the live model is run as usual. A test scrambles
+  every score, player row, box score and stint published after that point and checks that the
+  prediction is unchanged (and that later games' predictions do change). A simulated resting order
+  can only be filled by candles that end after the decision and at or before tip-off.
 
 ## Baseline rating model (Phase 3)
 
@@ -956,6 +964,101 @@ The log measures this on new games, at prices the model did not see.
 * A game postponed beyond Kalshi's 48 h rule settles at a "fair price". The log marks it void and
   refunds the stake, which approximates that.
 
+## Timing and execution study (Phase 6b)
+
+Two ways the model might do better than in Phase 5 without a new data source: **decide earlier**, when
+the market may know less, and **rest an order at the bid** instead of paying the ask and the taker fee.
+`python -m src.build --stage research` (~8 min, offline, from the cached candles) writes
+`reports/timing_execution.md` / `.json`. **Research only: no orders**; it replays stored prices. Season
+2025-26 (`market_validate`); the holdout is not read. Nothing in `config.yaml` changes.
+
+**The model** is the live one (line-ups projected from each team's last game). For a decision `h` hours
+before tip-off it uses only results public `h` hours before tip-off, and its coefficients are refitted
+walk-forward on features computed the same way (`src/backtest/timing.py`).
+
+### Model vs Kalshi at each decision time
+
+| decision | winner log loss model / Kalshi | model given the price (winners) | totals MAE model / Kalshi | totals ladder log loss model / Kalshi | model given the price (totals) | games with a usable totals quote |
+|---|---|---|---|---|---|---|
+| 24 h before | 0.5967 / 0.5872 | +0.21 ± 0.17 | 14.77 / 14.77 | **0.6919 / 0.6958** | +0.43 ± 0.37 | 320 of 1322 |
+| 6 h before | 0.5944 / 0.5801 | +0.08 ± 0.17 | 14.78 / 14.55 | 0.6904 / 0.6821 | +0.23 ± 0.18 | 1304 |
+| 1 h before | 0.5944 / 0.5764 | −0.00 ± 0.17 | 14.81 / 14.50 | 0.6907 / 0.6787 | −0.01 ± 0.17 | 1318 |
+
+"Model given the price" is the model's coefficient in `y ~ logit(Kalshi) + logit(model)`; 0 means it
+adds nothing. On totals it uses one contract per game (the strike priced nearest 50/50), so the
+observations are independent. Kalshi learns between 24 h and 1 h before tip-off. The model barely does: its only new inputs in that
+window are the previous night's results for teams on a back-to-back.
+
+* **Winners:** the market is ahead of the model at every decision time.
+* **Totals 24 h out:** the model is as good as the market's line and better on the ladder. It is the
+  only place where it plausibly adds information: +0.43 ± 0.37 on usable quotes, +0.58 ± 0.30
+  (p = 0.05) on every quoted game (425). But only 320 games have a usable quote then: 2,902 of the
+  3,963 stored contracts are one-sided or empty 24 h before tip-off.
+
+### Taking the price earlier
+
+Phase 5's strategy (pay the ask, taker fee, 100 contracts) with entry at each decision time; the
+closing price is still the last quote before tip-off. Edge ≥ 0 unless stated.
+
+| decision | market | bets | ROI (95% CI) | CLV before / after fee | half-season check (out-of-sample ROI) |
+|---|---|---|---|---|---|
+| 24 h | totals | 236 | +6.6% (−6.0% … +19.2%) | **+1.58c / −0.16c** | +5.1%, +2.3% |
+| 24 h | totals, edge ≥ 0.05 | 101 | −0.5% (−20% … +19%) | +2.81c / **+1.07c** | |
+| 24 h | winners | 939 | +2.0% (−4.3% … +8.2%) | −0.14c / −1.53c | −7.7%, +4.6% |
+| 6 h | totals | 1030 | −2.4% (−8.5% … +3.8%) | −0.02c / −1.75c | |
+| 6 h | winners, edge ≥ 0.10 | 162 | +10.7% (−9% … +31%) | −0.57c / −1.98c | +1.1%, +19.4% |
+| 1 h | totals | 1080 | −4.0% (−10.1% … +2.3%) | −0.26c / −1.98c | |
+| 1 h | winners | 1049 | −5.6% (−11.9% … +0.7%) | −0.49c / −1.87c | |
+
+Totals bought 24 h out are the one place where the price moved toward the model by tip-off: +2.7c on
+average, rising with the edge (+3.9c at edge ≥ 0.05, +4.7c at ≥ 0.075). Net of the fee, CLV is
+positive from edge ≥ 0.01. The ROI interval still spans zero. Winners have negative CLV after fees
+at every decision time and threshold.
+
+### Resting orders instead of paying the ask
+
+`src/backtest/execution.py`: one resting order per game and market at the decision time, at the best bid
+(`join`) or one cent better (`improve`), on the side with the largest edge at that price. It pays the maker
+fee (0.25 × taker) and is cancelled at tip-off. It is replayed on the stored 1-minute candles:
+
+* **through** (conservative, the main rule): filled only if a later trade printed strictly through the
+  order's price;
+* **touch** (optimistic): filled if a trade printed at the price, which assumes the front of the queue.
+
+Results under **through**, edge ≥ 0:
+
+| decision | market | price | orders | filled | ROI of fills (95% CI) | CLV of fills, before / after fee | CLV of all orders, before fee |
+|---|---|---|---|---|---|---|---|
+| 24 h | totals | join | 320 | 61% | +6.5% (−9.3% … +22.3%) | +0.45c / +0.02c | +3.11c |
+| 24 h | totals | improve | 320 | 75% | +10.6% (−2.9% … +24.1%) | +0.65c / +0.22c | +2.40c |
+| 24 h | winners | join | 1268 | 67% | +0.7% (−6.6% … +7.7%) | −0.03c / −0.39c | +1.41c |
+| 6 h | winners | join | 1311 | 59% | −1.6% (−9.2% … +6.1%) | −0.44c / −0.81c | +0.72c |
+| 1 h | winners | join | 1311 | 39% | −5.1% (−14.0% … +3.8%) | −0.50c / −0.87c | +0.56c |
+| 1 h | totals | join | 1318 | 35% | +1.6% (−8.8% … +12.0%) | +0.22c / −0.21c | +1.47c |
+
+**Fills are adversely selected.** A resting order fills when the price moves against it. Across all
+orders CLV is positive, but on the orders that fill it is 1–3c lower: negative or near zero. The maker fee saves
+about 1.1c a bet against the taker fee, and buying at the bid saves the half-spread, but the fills give
+most of that back. Under **touch**, 76–98% of orders fill and CLV after fees turns positive everywhere
+(+0.1c to +1.3c). That is an upper bound: it assumes the order is first in the queue at its price.
+
+### What it shows
+
+* **At 1 h before tip-off, neither timing nor execution helps.** The model adds nothing to the price,
+  and resting orders lose about what taking does once adverse selection is counted.
+* **Totals about 24 h before tip-off are the first positive signal.** The model is as accurate as the
+  market's line, adds information to the price, and the market moves toward it by tip-off. CLV
+  after fees is about 0 to +1c depending on the threshold, and resting orders keep it just above zero
+  (+0.0c to +0.2c) under the conservative rule.
+* **It is not established.** No ROI interval excludes zero and the information test is p ≈ 0.05–0.24.
+  About 30 variants (3 decision times × 2 markets × taker plus 4 resting-order rules) were tried on one
+  season, so the best of them is expected to look good by chance. The market is thin then: 320
+  of 1322 games had a usable quote. Live, the model would also face the injury news it cannot see,
+  which arrives mostly in the last day.
+* **The live log is unchanged** (winners at edge ≥ 0.10 within 6 h of tip-off; totals not bet). To
+  test the 24-hour totals signal on new games, the daily log would need a second decision about 24 h
+  before tip-off.
+
 ## Data quality
 
 `reports/data_quality.md` (+ `.json`, `data_quality_issues.csv`) is regenerated
@@ -1045,7 +1148,9 @@ nba_model/
                        from who plays, tuning), minutes (minutes model), drift (recent totals bias)
   src/model/           baseline (win prob, tuning, evaluation, report),
                        adjusted (one-group-at-a-time selection, fit, report)
-  src/backtest/        strategy (bets, fees, CLV, ROI CI), backtest (walk-forward, comparisons), report
+  src/backtest/        strategy (bets, fees, CLV, ROI CI), backtest (walk-forward, comparisons), report,
+                       timing (the model as of 24 h / 6 h / 1 h before tip-off vs Kalshi then),
+                       execution (resting orders replayed on 1-minute candles), study (the research stage)
   src/live/            availability (projected line-ups + their evaluation), quotes (live Kalshi, read-only),
                        paperlog (SQLite log, CSV export / restore), daily (the daily run and its report)
   data/live/           paper_log.sqlite (the working log)                       [git-ignored]

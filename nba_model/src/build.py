@@ -15,6 +15,7 @@ Usage (from the ``nba_model/`` directory)::
     python -m src.build --stage backtest          # Phase 5: backtest vs Kalshi (holdout not read)
     python -m src.build --stage backtest --final  # ONCE, at the end: also score the holdout season
     python -m src.build --stage live_eval   # Phase 6: projected availability vs actual (~25 min)
+    python -m src.build --stage research    # Phase 6 follow-up: earlier prices, resting orders (~6 min)
     python -m src.live.daily                # Phase 6: the daily paper-trading log (see src/live/daily.py)
 """
 
@@ -43,7 +44,7 @@ from .features.players import appearances
 from .model import adjusted, baseline
 
 log = logging.getLogger("nba_model.build")
-STAGES = ("ingest", "process", "report", "markets", "model", "adjust", "backtest", "tune", "tune_rapm", "live_eval")
+STAGES = ("ingest", "process", "report", "markets", "model", "adjust", "backtest", "tune", "tune_rapm", "live_eval", "research")
 
 
 def _seasons(cfg: Config, first: str | None, last: str | None) -> list[Season]:
@@ -235,6 +236,22 @@ def live_eval_stage(cfg: Config) -> Path:
     return out["md"]
 
 
+def research_stage(cfg: Config) -> Path | None:
+    """Timing and execution study on market_validate (not part of ``all``; research only)."""
+    from .backtest import study
+    processed = cfg.path("processed")
+    need = [processed / f for f in ("kalshi_game_prices.parquet", "kalshi_snapshots.parquet")]
+    if not all(f.exists() for f in need):
+        log.warning("research stage skipped: Kalshi tables missing (run --stage markets)")
+        return None
+    t = tables.read_tables(processed)
+    res = study.run(cfg, t["games"], t["player_games"], t["team_games"], _stints(processed),
+                    pd.read_parquet(need[0]), pd.read_parquet(need[1]))
+    paths = study.write_report(res, cfg.path("reports"))
+    log.info("timing / execution study: report %s", paths["md"])
+    return paths["md"]
+
+
 def tune_stage(cfg: Config) -> Path:
     """Grid search of the rating hyperparameters on the tune seasons (not part of ``all``)."""
     games = tables.read_tables(cfg.path("processed"))["games"]
@@ -334,6 +351,8 @@ def main(argv: list[str] | None = None) -> int:
         tune_rapm_stage(cfg)
     if args.stage == "live_eval":
         live_eval_stage(cfg)
+    if args.stage == "research":
+        research_stage(cfg)
     return 0
 
 
