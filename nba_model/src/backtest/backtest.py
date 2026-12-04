@@ -84,6 +84,8 @@ def walk_forward(cfg: Config, adj: A.AdjustedResult, games: pd.DataFrame) -> pd.
         coef = dict(zip(model.margin_features, model.beta))
         miss = [c for c in coef if c.startswith("miss_")]
         players = sum((coef[c] * rows[c].fillna(0.0).to_numpy(float) for c in miss), np.zeros(len(rows)))
+        if "rapm_diff" in coef:                 # player ratings: only the who-is-in-or-out part
+            players = players + coef["rapm_diff"] * rows["rapm_avail_diff"].fillna(0.0).to_numpy(float)
         p["players_margin"] = players
         p["p_home_win_no_players"] = B.win_prob(p["pred_margin"] - players, model.sigma)
         p["sigma"], p["total_sd"], p["fit_on"] = model.sigma, total_sd, fit_on
@@ -279,10 +281,11 @@ class BacktestResult:
 
 def run(cfg: Config, games: pd.DataFrame, kalshi_prices: pd.DataFrame, kalshi_snapshots: pd.DataFrame,
         book: pd.DataFrame | None, player_games: pd.DataFrame, team_games: pd.DataFrame | None = None,
-        adj: A.AdjustedResult | None = None, final: bool = False) -> BacktestResult:
+        adj: A.AdjustedResult | None = None, final: bool = False, stints: pd.DataFrame | None = None
+        ) -> BacktestResult:
     """Walk-forward predictions -> accuracy, market comparison, strategy. ``final`` also scores the holdout."""
     p = S.StrategyParams.from_config(cfg.get("backtest"), cfg["markets"]["kalshi"].get("fees"))
-    adj = adj or A.run(cfg, games, player_games, team_games=team_games)
+    adj = adj or A.run(cfg, games, player_games, team_games=team_games, stints=stints)
     pred = walk_forward(cfg, adj, games)
     splits = EVAL_SPLITS + (("holdout",) if final else ())
     ev = pred[pred["split"].isin(splits)]

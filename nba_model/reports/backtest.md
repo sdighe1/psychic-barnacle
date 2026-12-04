@@ -34,19 +34,19 @@ Predictions are walk-forward: each season after the tune seasons uses adjustment
 
 | split | games | logloss | brier | accuracy | margin_mae | margin_rmse | margin_slope | total_mae | total_bias |
 |---|---|---|---|---|---|---|---|---|---|
-| tune | 3962 | 0.6166 | 0.214 | 0.6593 | 10.62 | 13.54 | 1.001 | 14.5 | 1.527 |
-| validate | 1321 | 0.595 | 0.2048 | 0.6737 | 10.87 | 14.03 | 1.111 | 14.45 | 1.092 |
-| market_validate | 1322 | 0.5874 | 0.2017 | 0.68 | 11.21 | 14.32 | 1.135 | 14.81 | 0.5658 |
+| tune | 3962 | 0.6112 | 0.2116 | 0.6676 | 10.56 | 13.46 | 0.9932 | 14.5 | 1.518 |
+| validate | 1321 | 0.5919 | 0.2037 | 0.6783 | 10.86 | 13.97 | 1.08 | 14.46 | 1.078 |
+| market_validate | 1322 | 0.5887 | 0.2023 | 0.677 | 11.2 | 14.29 | 1.088 | 14.81 | 0.5338 |
 
 
 **Overfitting check** (the same adjusted model, scored in-sample, cross-validated and on later seasons):
 
 | set | games | logloss | brier | margin_mae | total_mae | margin_slope |
 |---|---|---|---|---|---|---|
-| tune, in-sample | 3962 | 0.6166 | 0.214 | 10.62 | 14.5 | 1.001 |
-| tune, leave-one-season-out CV | 3962 | 0.6177 | 0.2145 | 10.63 | 14.52 | 0.9931 |
-| validate (walk-forward) | 1321 | 0.595 | 0.2048 | 10.87 | 14.45 | 1.111 |
-| market_validate (walk-forward) | 1322 | 0.5874 | 0.2017 | 11.21 | 14.81 | 1.135 |
+| tune, in-sample | 3962 | 0.6112 | 0.2116 | 10.56 | 14.5 | 0.9932 |
+| tune, leave-one-season-out CV | 3962 | 0.6124 | 0.212 | 10.57 | 14.52 | 0.9906 |
+| validate (walk-forward) | 1321 | 0.5919 | 0.2037 | 10.86 | 14.46 | 1.08 |
+| market_validate (walk-forward) | 1322 | 0.5887 | 0.2023 | 11.2 | 14.81 | 1.088 |
 
 
 ## 2. Model vs Kalshi (home win)
@@ -59,50 +59,50 @@ Log loss on the games Kalshi priced (lower is better):
 
 | split | games | logloss_model | logloss_kalshi_t24h | logloss_kalshi_t6h | logloss_kalshi_t1h | logloss_kalshi_close | brier_model | brier_kalshi_t1h | mean_abs_diff_t1h | corr_t1h |
 |---|---|---|---|---|---|---|---|---|---|---|
-| validate | 69 | 0.6675 | 0.6722 | 0.6666 | 0.6704 | 0.67 | 0.2377 | 0.2394 | 0.0659 | 0.9194 |
-| market_validate | 1308 | 0.5878 | 0.5872 | 0.5808 | 0.5771 | 0.5766 | 0.2018 | 0.1978 | 0.05081 | 0.9563 |
+| validate | 69 | 0.6712 | 0.6722 | 0.6666 | 0.6704 | 0.67 | 0.2395 | 0.2394 | 0.07539 | 0.9005 |
+| market_validate | 1308 | 0.589 | 0.5872 | 0.5808 | 0.5771 | 0.5766 | 0.2024 | 0.1978 | 0.05385 | 0.9515 |
 
 
 Same games, also priced by the sportsbook closing line:
 
 | split | book_games | logloss_model_same_as_book | logloss_book_close_same | logloss_kalshi_close_same_as_book |
 |---|---|---|---|---|
-| validate | 69 | 0.6675 | 0.6786 | 0.67 |
-| market_validate | 1308 | 0.5878 | 0.5786 | 0.5766 |
+| validate | 69 | 0.6712 | 0.6786 | 0.67 |
+| market_validate | 1308 | 0.589 | 0.5786 | 0.5766 |
 
 
 **Does the model add information to the market?** Logistic regression of the result on logit(market price) and logit(model). A model coefficient near 0 means that, once the price is known, the model's view does not help predict the result.
 
 | split | price | games | market_coef | model_coef | model_coef_se | lr_stat | p_value |
 |---|---|---|---|---|---|---|---|
-| validate | t1h | 69 | 0.7215 | -0.1354 | 0.9507 | 0.02033 | 0.8866 |
-| validate | close | 69 | 0.7582 | -0.1906 | 0.9902 | 0.03717 | 0.8471 |
-| market_validate | t1h | 1308 | 0.995 | 0.005725 | 0.2194 | 0.0006811 | 0.9792 |
-| market_validate | close | 1308 | 1.047 | -0.05224 | 0.2252 | 0.05385 | 0.8165 |
+| validate | t1h | 69 | 0.8316 | -0.3069 | 0.8894 | 0.1193 | 0.7298 |
+| validate | close | 69 | 0.8572 | -0.3515 | 0.9106 | 0.1492 | 0.6993 |
+| market_validate | t1h | 1308 | 1.014 | -0.0158 | 0.2019 | 0.006127 | 0.9376 |
+| market_validate | close | 1308 | 1.077 | -0.08494 | 0.2094 | 0.1646 | 0.685 |
 
 
 **Where do late price moves come from?** Regression of the move from the 1h price to the close on (a) the part of the model's probability that comes from player availability and (b) the rest of the model's disagreement with the 1h price. Availability is inferred from who actually played, so a positive `b_players` means the market is still learning late injury news that the backtest handed the model in advance: an advantage the model would not have live. `b_rest` mixes the model's own information with whatever part of an absence the 1h price had already priced; the cleaner test of the model's own information is `b_quiet`: the move on the model's whole disagreement in games where availability changes the model's margin by less than 1 point.
 
 | split | games | b_players | se_players | b_rest | se_rest | sd_move_cents | quiet_games | b_quiet | se_quiet |
 |---|---|---|---|---|---|---|---|---|---|
-| validate | 86 | 0.162 | 0.03981 | 0.05371 | 0.02097 | 1.56 |  |  |  |
-| market_validate | 1317 | 0.1022 | 0.008417 | 0.05058 | 0.006238 | 1.581 | 425 | 0.02077 | 0.00998 |
+| validate | 86 | 0.1154 | 0.04183 | 0.03622 | 0.01988 | 1.56 |  |  |  |
+| market_validate | 1317 | 0.09967 | 0.007581 | 0.05562 | 0.005959 | 1.581 | 421 | 0.04532 | 0.009332 |
 
 
 Calibration table (2025-26, same games as the chart):
 
 | source | bucket | games | predicted | actual | se |
 |---|---|---|---|---|---|
-| model | (-0.001, 0.1] | 15 | 0.07764 | 0 | 0 |
-| model | (0.1, 0.2] | 47 | 0.1622 | 0.1277 | 0.04868 |
-| model | (0.2, 0.3] | 99 | 0.2528 | 0.2323 | 0.04244 |
-| model | (0.3, 0.4] | 145 | 0.3536 | 0.3586 | 0.03983 |
-| model | (0.4, 0.5] | 225 | 0.45 | 0.4533 | 0.03319 |
-| model | (0.5, 0.6] | 212 | 0.5512 | 0.5142 | 0.03433 |
-| model | (0.6, 0.7] | 207 | 0.6471 | 0.6957 | 0.03198 |
-| model | (0.7, 0.8] | 198 | 0.7463 | 0.7626 | 0.03024 |
-| model | (0.8, 0.9] | 128 | 0.843 | 0.8125 | 0.0345 |
-| model | (0.9, 1.0] | 41 | 0.9245 | 0.9756 | 0.02409 |
+| model | (-0.001, 0.1] | 16 | 0.0766 | 0.0625 | 0.06052 |
+| model | (0.1, 0.2] | 57 | 0.1589 | 0.1579 | 0.0483 |
+| model | (0.2, 0.3] | 100 | 0.2534 | 0.24 | 0.04271 |
+| model | (0.3, 0.4] | 146 | 0.3546 | 0.3151 | 0.03845 |
+| model | (0.4, 0.5] | 216 | 0.4483 | 0.4954 | 0.03402 |
+| model | (0.5, 0.6] | 201 | 0.5486 | 0.5274 | 0.03521 |
+| model | (0.6, 0.7] | 219 | 0.6524 | 0.6804 | 0.03151 |
+| model | (0.7, 0.8] | 185 | 0.7462 | 0.7297 | 0.03265 |
+| model | (0.8, 0.9] | 141 | 0.8454 | 0.844 | 0.03056 |
+| model | (0.9, 1.0] | 36 | 0.925 | 0.9722 | 0.02739 |
 | Kalshi 1h | (-0.001, 0.1] | 22 | 0.07477 | 0 | 0 |
 | Kalshi 1h | (0.1, 0.2] | 76 | 0.1542 | 0.1184 | 0.03706 |
 | Kalshi 1h | (0.2, 0.3] | 98 | 0.2497 | 0.2551 | 0.04403 |
@@ -128,7 +128,7 @@ Probability of the total going over each stored ladder strike (log loss, lower i
 
 | split | contracts | games | logloss_model | logloss_kalshi |
 |---|---|---|---|---|
-| market_validate | 3962 | 1321 | 0.6923 | 0.6787 |
+| market_validate | 3962 | 1321 | 0.6924 | 0.6787 |
 
 
 ## 4. Threshold strategy
@@ -143,38 +143,38 @@ Probability of the total going over each stored ladder strike (log loss, lower i
 
 | threshold | bets | roi | roi_lo | roi_hi | profit | win_rate | avg_price | avg_edge | avg_fee_cents | avg_clv_cents | avg_move_cents | avg_clv_net_cents | clv_positive |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 68 | -0.07661 | -0.3793 | 0.2557 | -182.5 | 0.3235 | 0.3359 | 0.06177 | 1.449 | -0.2059 | 0.3603 | -1.655 | 0.3382 |
-| 0.01 | 60 | -0.06572 | -0.4061 | 0.2872 | -133.7 | 0.3167 | 0.3247 | 0.06913 | 1.428 | -0.125 | 0.4417 | -1.553 | 0.3667 |
-| 0.02 | 54 | -0.08977 | -0.4461 | 0.2993 | -167.6 | 0.3148 | 0.3313 | 0.07529 | 1.456 | -0.09259 | 0.4815 | -1.549 | 0.3704 |
-| 0.03 | 45 | -0.004731 | -0.3959 | 0.4275 | -7.13 | 0.3333 | 0.3204 | 0.08523 | 1.447 | -0.05556 | 0.5111 | -1.503 | 0.3556 |
-| 0.04 | 40 | 0.005204 | -0.4239 | 0.4632 | 6.73 | 0.325 | 0.309 | 0.09162 | 1.432 | 0.0125 | 0.575 | -1.419 | 0.35 |
-| 0.05 | 37 | 0.009574 | -0.4334 | 0.4782 | 11.38 | 0.3243 | 0.307 | 0.09563 | 1.422 | 0.06757 | 0.6216 | -1.355 | 0.3514 |
-| 0.075 | 23 | 0.4171 | -0.2057 | 1.038 | 294.3 | 0.4348 | 0.293 | 0.1181 | 1.377 | 0.3043 | 0.8478 | -1.073 | 0.3043 |
-| 0.1 | 12 | 0.6923 | -0.1914 | 1.539 | 245.5 | 0.5 | 0.2817 | 0.1482 | 1.378 | 0.2917 | 0.7917 | -1.087 | 0.3333 |
+| 0 | 72 | 0.09387 | -0.2036 | 0.3986 | 240.3 | 0.3889 | 0.3411 | 0.06848 | 1.44 | -0.3333 | 0.2569 | -1.774 | 0.2917 |
+| 0.01 | 65 | 0.09493 | -0.2371 | 0.4372 | 216.7 | 0.3846 | 0.3369 | 0.07522 | 1.435 | -0.3308 | 0.2692 | -1.766 | 0.3077 |
+| 0.02 | 57 | 0.01347 | -0.3509 | 0.4023 | 25.26 | 0.3333 | 0.3147 | 0.08348 | 1.416 | -0.2281 | 0.3684 | -1.645 | 0.3509 |
+| 0.03 | 54 | 0.03749 | -0.3464 | 0.4404 | 65.05 | 0.3333 | 0.3072 | 0.08685 | 1.406 | -0.2037 | 0.3889 | -1.61 | 0.3519 |
+| 0.04 | 48 | 0.003519 | -0.4038 | 0.4332 | 5.26 | 0.3125 | 0.2975 | 0.09336 | 1.39 | -0.1042 | 0.4688 | -1.495 | 0.375 |
+| 0.05 | 39 | 0.03181 | -0.4186 | 0.509 | 36.99 | 0.3077 | 0.2846 | 0.1044 | 1.359 | 0.08974 | 0.6667 | -1.269 | 0.4103 |
+| 0.075 | 29 | -0.08641 | -0.577 | 0.4301 | -75.67 | 0.2759 | 0.2883 | 0.1199 | 1.368 | 0.3103 | 0.8793 | -1.058 | 0.4483 |
+| 0.1 | 18 | 0.1967 | -0.4686 | 0.8962 | 115 | 0.3889 | 0.3106 | 0.1397 | 1.442 | 0.3333 | 0.8889 | -1.108 | 0.4444 |
 
 
 **market_validate**:
 
 | threshold | bets | roi | roi_lo | roi_hi | profit | win_rate | avg_price | avg_edge | avg_fee_cents | avg_clv_cents | avg_move_cents | avg_clv_net_cents | clv_positive |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 987 | -0.03476 | -0.09923 | 0.03262 | -1426 | 0.4012 | 0.4019 | 0.04504 | 1.376 | -0.196 | 0.3308 | -1.572 | 0.3191 |
-| 0.01 | 812 | -0.06507 | -0.1421 | 0.01208 | -2130 | 0.3768 | 0.3893 | 0.0536 | 1.38 | -0.173 | 0.3553 | -1.553 | 0.3202 |
-| 0.02 | 656 | -0.09855 | -0.1841 | -0.01257 | -2525 | 0.3521 | 0.3768 | 0.06279 | 1.383 | -0.1395 | 0.3841 | -1.523 | 0.3232 |
-| 0.03 | 535 | -0.1117 | -0.2099 | -0.01274 | -2264 | 0.3364 | 0.3648 | 0.07137 | 1.393 | -0.06449 | 0.4561 | -1.457 | 0.3458 |
-| 0.04 | 428 | -0.1032 | -0.2165 | 0.01031 | -1612 | 0.3271 | 0.3509 | 0.08043 | 1.384 | -0.01636 | 0.5058 | -1.401 | 0.3738 |
-| 0.05 | 334 | -0.06547 | -0.1987 | 0.07123 | -763.6 | 0.3263 | 0.3355 | 0.09032 | 1.367 | -0.01497 | 0.506 | -1.382 | 0.3653 |
-| 0.075 | 181 | 0.07797 | -0.119 | 0.2785 | 448.4 | 0.3425 | 0.3044 | 0.1149 | 1.335 | 0.05525 | 0.5663 | -1.279 | 0.3315 |
-| 0.1 | 100 | 0.1102 | -0.1895 | 0.4093 | 317.5 | 0.32 | 0.2754 | 0.1373 | 1.285 | 0.315 | 0.83 | -0.9699 | 0.35 |
+| 0 | 1014 | -0.02783 | -0.092 | 0.0354 | -1222 | 0.4211 | 0.4193 | 0.04762 | 1.389 | -0.1321 | 0.3994 | -1.521 | 0.3363 |
+| 0.01 | 858 | -0.03801 | -0.1094 | 0.03282 | -1363 | 0.4021 | 0.4041 | 0.0553 | 1.385 | -0.08217 | 0.4499 | -1.467 | 0.352 |
+| 0.02 | 726 | -0.03859 | -0.1164 | 0.0416 | -1140 | 0.3912 | 0.393 | 0.06271 | 1.39 | -0.03719 | 0.4945 | -1.427 | 0.3609 |
+| 0.03 | 589 | -0.05577 | -0.1465 | 0.03396 | -1288 | 0.3701 | 0.3781 | 0.07153 | 1.392 | 0.03056 | 0.5628 | -1.361 | 0.3752 |
+| 0.04 | 493 | -0.07942 | -0.1813 | 0.0247 | -1492 | 0.3509 | 0.3672 | 0.07878 | 1.398 | 0.07606 | 0.6105 | -1.322 | 0.3834 |
+| 0.05 | 390 | -0.08338 | -0.1997 | 0.03302 | -1210 | 0.341 | 0.358 | 0.08774 | 1.402 | 0.1038 | 0.6333 | -1.298 | 0.3821 |
+| 0.075 | 187 | -0.06442 | -0.2382 | 0.1117 | -420 | 0.3262 | 0.3348 | 0.1155 | 1.385 | 0.04813 | 0.5695 | -1.337 | 0.4011 |
+| 0.1 | 113 | -0.1236 | -0.353 | 0.1061 | -479.5 | 0.3009 | 0.3295 | 0.1346 | 1.385 | 0.1549 | 0.677 | -1.23 | 0.4159 |
 
 
-Chosen threshold (best ROI on market_validate with >= 100 bets, and only if that ROI is positive): **10 cents**.
+Chosen threshold (best ROI on market_validate with >= 100 bets, and only if that ROI is positive): **none (no bets)**.
 
 Selection check: choose the threshold on one half of 2025-26 (same rule, half the minimum bets) and score it on the other half. The gap between `roi_in` and `roi_out` is the optimism of picking the best-looking threshold.
 
-| chosen_on | scored_on | threshold | bets_in | roi_in | bets_out | roi_out | roi_out_lo | roi_out_hi | clv_out_cents |
-|---|---|---|---|---|---|---|---|---|---|
-| H1 | H2 | 0.075 | 78 | 0.09592 | 103 | 0.05694 | -0.2497 | 0.3728 | 0.2379 |
-| H2 | H1 | 0.1 | 67 | 0.06688 | 33 | 0.1712 | -0.2572 | 0.6004 | -0.1667 |
+| chosen_on | scored_on | threshold | note |
+|---|---|---|---|
+| H1 | H2 | None | no threshold with positive ROI and enough bets: no bets |
+| H2 | H1 | None | no threshold with positive ROI and enough bets: no bets |
 
 
 ### Total markets
@@ -183,24 +183,24 @@ Selection check: choose the threshold on one half of 2025-26 (same rule, half th
 
 | threshold | bets | roi | roi_lo | roi_hi | profit | win_rate | avg_price | avg_edge | avg_fee_cents | avg_clv_cents | avg_move_cents | avg_clv_net_cents | clv_positive |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1043 | -0.0589 | -0.1216 | 0.0053 | -2916 | 0.4468 | 0.4575 | 0.05513 | 1.72 | -0.361 | 0.3605 | -2.081 | 0.3164 |
-| 0.01 | 930 | -0.06422 | -0.1315 | 0.004251 | -2834 | 0.4441 | 0.4574 | 0.06124 | 1.72 | -0.3247 | 0.4022 | -2.044 | 0.3194 |
-| 0.02 | 796 | -0.04309 | -0.1153 | 0.0281 | -1625 | 0.4535 | 0.4567 | 0.06905 | 1.719 | -0.2896 | 0.4359 | -2.009 | 0.3317 |
-| 0.03 | 674 | -0.0215 | -0.1001 | 0.05635 | -685.6 | 0.4629 | 0.4559 | 0.07706 | 1.719 | -0.3353 | 0.3843 | -2.054 | 0.3249 |
-| 0.04 | 573 | -0.02598 | -0.112 | 0.05965 | -701.5 | 0.459 | 0.454 | 0.08444 | 1.72 | -0.2731 | 0.445 | -1.993 | 0.3368 |
-| 0.05 | 482 | -0.02903 | -0.1233 | 0.06398 | -657.8 | 0.4564 | 0.4529 | 0.09194 | 1.72 | -0.3361 | 0.3859 | -2.056 | 0.3216 |
-| 0.075 | 276 | 0.01159 | -0.1148 | 0.1319 | 150.1 | 0.4746 | 0.452 | 0.1147 | 1.721 | -0.2228 | 0.5127 | -1.944 | 0.3514 |
-| 0.1 | 154 | -0.02872 | -0.1937 | 0.1398 | -207 | 0.4545 | 0.4508 | 0.1373 | 1.721 | -0.1006 | 0.6364 | -1.821 | 0.3701 |
+| 0 | 1035 | -0.06394 | -0.1279 | 0.0002631 | -3142 | 0.4444 | 0.4576 | 0.05488 | 1.72 | -0.3633 | 0.3594 | -2.083 | 0.3159 |
+| 0.01 | 911 | -0.05404 | -0.1212 | 0.01508 | -2337 | 0.449 | 0.4574 | 0.06165 | 1.72 | -0.3172 | 0.4089 | -2.037 | 0.3227 |
+| 0.02 | 774 | -0.0502 | -0.1255 | 0.02374 | -1839 | 0.4496 | 0.4562 | 0.06995 | 1.719 | -0.3456 | 0.3773 | -2.065 | 0.3178 |
+| 0.03 | 659 | -0.03538 | -0.1128 | 0.0432 | -1100 | 0.4552 | 0.4547 | 0.07772 | 1.72 | -0.3187 | 0.3961 | -2.038 | 0.3278 |
+| 0.04 | 568 | -0.0271 | -0.1109 | 0.05929 | -724.2 | 0.4577 | 0.4533 | 0.08456 | 1.72 | -0.3415 | 0.3768 | -2.062 | 0.3275 |
+| 0.05 | 474 | -0.05787 | -0.1524 | 0.03656 | -1290 | 0.443 | 0.453 | 0.0924 | 1.721 | -0.2954 | 0.4188 | -2.017 | 0.3312 |
+| 0.075 | 271 | -0.008772 | -0.1346 | 0.1184 | -111.5 | 0.4649 | 0.4518 | 0.1159 | 1.721 | -0.1753 | 0.5517 | -1.897 | 0.3579 |
+| 0.1 | 161 | -0.007304 | -0.1705 | 0.1557 | -55.18 | 0.4658 | 0.452 | 0.1359 | 1.722 | -0.1056 | 0.6366 | -1.827 | 0.3665 |
 
 
-Chosen threshold (best ROI on market_validate with >= 100 bets, and only if that ROI is positive): **7.5 cents**.
+Chosen threshold (best ROI on market_validate with >= 100 bets, and only if that ROI is positive): **none (no bets)**.
 
 Selection check: choose the threshold on one half of 2025-26 (same rule, half the minimum bets) and score it on the other half. The gap between `roi_in` and `roi_out` is the optimism of picking the best-looking threshold.
 
 | chosen_on | scored_on | threshold | note | bets_in | roi_in | bets_out | roi_out | roi_out_lo | roi_out_hi | clv_out_cents |
 |---|---|---|---|---|---|---|---|---|---|---|
 | H1 | H2 |  | no threshold with positive ROI and enough bets: no bets |  |  |  |  |  |  |  |
-| H2 | H1 | 0.1 | nan | 50 | 0.3403 | 104 | -0.1949 | -0.3894 | -0.001512 | -0.2308 |
+| H2 | H1 | 0.1 | nan | 52 | 0.3771 | 109 | -0.178 | -0.3659 | 0.008526 | -0.2202 |
 
 
 ## Reading this report

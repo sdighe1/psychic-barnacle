@@ -10,6 +10,7 @@ Usage (from the ``nba_model/`` directory)::
     python -m src.build --stage markets --kalshi-budget-minutes 110   # market data (resumable)
     python -m src.build --stage model   # baseline ratings -> predictions + report (no network)
     python -m src.build --stage tune    # grid-search rating hyperparameters on the tune seasons
+    python -m src.build --stage tune_rapm   # Phase 4c: tune the player-rating settings on the tune seasons
     python -m src.build --stage adjust  # Phase 4 adjustments: forward selection -> predictions + report
     python -m src.build --stage backtest          # Phase 5: backtest vs Kalshi (holdout not read)
     python -m src.build --stage backtest --final  # ONCE, at the end: also score the holdout season
@@ -21,6 +22,7 @@ import argparse
 import hashlib
 import json
 import logging
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,13 +33,14 @@ from .core.config import Config, load_config
 from .core.http import PoliteSession
 from .core.rawstore import RawStore
 from .core.seasons import Season, season_range
-from .ingest import markets, nba_stats, quality, sdv, tables
+from .ingest import markets, nba_stats, pbp, quality, sdv, tables
 from .ingest.schema import SourceTables
 from .backtest import backtest
+from .features import player_ratings
 from .model import adjusted, baseline
 
 log = logging.getLogger("nba_model.build")
-STAGES = ("ingest", "process", "report", "markets", "model", "adjust", "backtest", "tune")
+STAGES = ("ingest", "process", "report", "markets", "model", "adjust", "backtest", "tune", "tune_rapm")
 
 
 def _seasons(cfg: Config, first: str | None, last: str | None) -> list[Season]:
@@ -51,7 +54,9 @@ def ingest(cfg: Config, seasons: list[Season], source: str, offline: bool, refre
     if source == "sdv":
         http = None if offline else PoliteSession.from_config(cfg["ingest"]["http"])
         paths = sdv.download(cfg, seasons, store, http, today, offline=offline, refresh=refresh)
-        log.info("sdv: %d raw files ready (%d HTTP requests)", len(paths), http.request_count if http else 0)
+        pb = pbp.download(cfg, seasons, store, http, today, offline=offline, refresh=refresh)
+        log.info("sdv: %d raw files + %d play-by-play files ready (%d HTTP requests)", len(paths), len(pb),
+                 http.request_count if http else 0)
     elif source == "nba_api":
         paths = nba_stats.download(cfg, seasons, store, today, offline=offline, refresh=refresh)
         log.info("nba_api: %d raw files ready", len(paths))
@@ -91,9 +96,26 @@ def process(cfg: Config, seasons: list[Season], source: str) -> tables.Processed
         "config_sha256": _file_sha(cfg.root / "config.yaml") if (cfg.root / "config.yaml").exists() else None,
         "raw_files": {p.name: _file_sha(p) for p in used if p.exists()},
     }
+    if source == "sdv":
+        manifest["stints"] = stints_step(cfg, seasons, store, pt.player_games)
+        for s in seasons:
+            p = store.path_for(sdv.SOURCE, sdv.raw_name(pbp.KIND, s))
+            if p.exists():
+                manifest["raw_files"][p.name] = pbp._sha256(p)
     (out / "_build.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     log.info("processed tables written to %s: %s", out, counts)
     return pt
+
+
+def stints_step(cfg: Config, seasons: list[Season], store: RawStore, player_games: pd.DataFrame) -> dict:
+    """Play-by-play -> ``stints.parquet`` + ``stints_qa.parquet`` (per-season cache; ~40 s per new season)."""
+    out = cfg.path("processed")
+    st, qa = pbp.load_stints(cfg, seasons, store, player_games, cache_dir=out / "_cache" / "stints")
+    st.to_parquet(out / "stints.parquet", index=False)
+    qa.to_parquet(out / "stints_qa.parquet", index=False)
+    summary = pbp.qa_summary(qa)
+    log.info("stints: %d rows; %s", len(st), summary.get("overall", {}))
+    return summary
 
 
 def report(cfg: Config, source: str, pt: tables.ProcessedTables | None = None) -> Path:
@@ -146,14 +168,22 @@ def model_stage(cfg: Config) -> Path | None:
     return paths["md"]
 
 
+def _stints(processed: Path) -> pd.DataFrame | None:
+    p = processed / "stints.parquet"
+    if not p.exists():
+        log.warning("no stints.parquet (run --stage process): player ratings off")
+        return None
+    return pd.read_parquet(p)
+
+
 def adjust_stage(cfg: Config) -> Path | None:
-    """Phase 4/4b: rest, travel, missing players, postseason, shooting luck, altitude; kept only if out-of-sample error drops."""
+    """Phase 4/4b/4c: rest, travel, player ratings, missing players, postseason, shooting luck, altitude; kept only if out-of-sample error drops."""
     processed = cfg.path("processed")
     t = tables.read_tables(processed)
     book_path = processed / "market_lines.parquet"
     book = pd.read_parquet(book_path) if book_path.exists() else None
     try:
-        res = adjusted.run(cfg, t["games"], t["player_games"], team_games=t["team_games"])
+        res = adjusted.run(cfg, t["games"], t["player_games"], team_games=t["team_games"], stints=_stints(processed))
     except baseline.NotEnoughData as exc:
         log.warning("adjust stage skipped: %s", exc)
         return None
@@ -175,7 +205,7 @@ def backtest_stage(cfg: Config, final: bool = False) -> Path | None:
     try:
         res = backtest.run(cfg, t["games"], pd.read_parquet(need[0]), pd.read_parquet(need[1]),
                            pd.read_parquet(book_path) if book_path.exists() else None,
-                           t["player_games"], t["team_games"], final=final)
+                           t["player_games"], t["team_games"], final=final, stints=_stints(processed))
     except baseline.NotEnoughData as exc:
         log.warning("backtest stage skipped: %s", exc)
         return None
@@ -190,6 +220,34 @@ def tune_stage(cfg: Config) -> Path:
     res = baseline.tune(cfg, games)
     p = baseline.write_tuning_report(res, cfg.path("reports"), baseline.rating_params(cfg))
     log.info("tuning: best %s; report %s", res["best"], p)
+    return p
+
+
+def tune_rapm_stage(cfg: Config) -> Path:
+    """Coordinate search of the player-rating settings on the tune seasons (not part of ``all``)."""
+    processed = cfg.path("processed")
+    t = tables.read_tables(processed)
+    stints = _stints(processed)
+    if stints is None:
+        raise SystemExit("tune_rapm needs data/processed/stints.parquet (run --stage process)")
+    base_pred = pd.read_parquet(processed / "predictions_baseline.parquet")
+    current = player_ratings.RapmParams.from_config(cfg["model"]["adjustments"].get("player_ratings"))
+    res = player_ratings.tune(t["games"], stints, t["player_games"], base_pred,
+                              cfg["model"]["tuning"]["player_ratings_grid"], list(cfg["model"]["splits"]["tune"]),
+                              start=current, processes=max(1, min(4, os.cpu_count() or 1)))
+    reports = cfg.path("reports")
+    reports.mkdir(parents=True, exist_ok=True)
+    (reports / "tuning_player_ratings.json").write_text(json.dumps(res, indent=2, default=float), encoding="utf-8")
+    ev = pd.DataFrame(res["evaluated"])
+    md = ["# Player-rating tuning (tune seasons only)", "",
+          "Generated by `python -m src.build --stage tune_rapm`. Coordinate search starting from "
+          "`model.adjustments.player_ratings`; criterion `cv_rmse_blend` = leave-one-season-out RMSE of "
+          "`margin ~ baseline margin + rapm_diff + home site` across the tune seasons.", "",
+          f"Best: `{res['best']}` (cv_rmse_blend {res['best_cv_rmse_blend']:.4f}); current config: `{current.__dict__}`.",
+          "", baseline._md(ev.head(30))]
+    p = reports / "tuning_player_ratings.md"
+    p.write_text("\n".join(md), encoding="utf-8")
+    log.info("player-rating tuning: best %s; report %s", res["best"], p)
     return p
 
 
@@ -239,6 +297,8 @@ def main(argv: list[str] | None = None) -> int:
         backtest_stage(cfg, final=args.final and args.stage == "backtest")
     if args.stage == "tune":
         tune_stage(cfg)
+    if args.stage == "tune_rapm":
+        tune_rapm_stage(cfg)
     return 0
 
 

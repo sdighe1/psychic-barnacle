@@ -39,6 +39,7 @@ ingest:
       schedule: "espn_nba_schedules/nba_schedule_{year}.parquet"
       team_box: "espn_nba_team_boxscores/team_box_{year}.parquet"
       player_box: "espn_nba_player_boxscores/player_box_{year}.parquet"
+      play_by_play: "espn_nba_pbp/play_by_play_{year}.parquet"   # Phase 4c (player ratings); ~20 MB/season
 
   nba_api:
     min_interval_seconds: 1.5
@@ -155,7 +156,7 @@ model:
     sigma_method: probit
 
   adjustments:   # Phase 4 (src/model/adjusted.py): tried one group at a time, kept only if out-of-sample error drops
-    order: [rest, travel, players, postseason, shot_luck, altitude, scale]   # players / shot_luck = best variant; scale tried last
+    order: [rest, travel, player_ratings, players, postseason, shot_luck, altitude, scale]   # variants: best by CV; scale tried last
     min_logloss_gain: 0.0005    # a group must cut out-of-sample log loss at least this much (CV and validate)
     min_total_rmse_gain: 0.01   # ... and total RMSE at least this much for its totals part
     schedule:
@@ -171,6 +172,17 @@ model:
       prior_attempts: 2000      # league 3P% / FT% = season to date + this many attempts at last season's rate
       initial_fg3_pct: 0.36     # first season's prior only
       initial_ft_pct: 0.78
+    player_ratings:             # Phase 4c (src/features/player_ratings.py): RAPM from play-by-play stints
+      half_life_days: 730       # older stints count half after this long
+      ridge: 25                 # pull toward the prior, in full games of on-court time
+      hca_ridge: 1
+      rotation_min_minutes: 10  # players expected to play less are left out (they mostly appear in blowouts)
+      minutes_half_life_days: 30
+      replacement_rating: -4    # margin per 48 of minutes no known rotation player covers
+      share_half_life_days: 60  # usual lineup (for the who-is-in-or-out split)
+      box_prior_scale: 0.5      # prior mean = this x box-score value per 48 (Game Score); 0 = pull toward 0
+      box_prior_minutes: 250    # ... shrunk toward average by this many minutes
+      box_half_life_days: 365
 
   tuning:    # grid search on the tune seasons
     margin_grid:
@@ -181,6 +193,13 @@ model:
       pace_half_life_days: [7, 10, 14, 20, 30, 45, 90]
       pace_prior_games: [1, 2, 3, 5, 10]
       pace_carryover: [0.5, 0.75, 1.0]
+    player_ratings_grid:        # --stage tune_rapm: coordinate search from model.adjustments.player_ratings
+      half_life_days: [240, 365, 730, 1460]
+      ridge: [5, 8, 12, 16, 25]
+      rotation_min_minutes: [6, 10, 14]
+      replacement_rating: [-1, -2, -3, -4, -6]
+      box_prior_scale: [0, 0.25, 0.5, 1.0]
+      box_prior_minutes: [250, 500, 1000]
 
 # ---------------------------------------------------------------------------
 # Phase 5: backtest against the market (src/backtest/). Research only: no orders.

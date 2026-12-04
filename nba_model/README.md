@@ -17,8 +17,8 @@ closing lines, and measure closing-line value with **paper trades only**.
 | 3 | Baseline rating model (opponent-adjusted ORtg/DRtg, HCA, margin → win prob) | **done** |
 | 4 | Adjustments: rest/back-to-backs, travel, missing players; 4b: postseason, shooting luck, altitude | **done** |
 | 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | **done** (holdout still sealed) |
-| 4c | Player ratings from play-by-play; team strength from who plays | next |
-| — | Final holdout run (`--stage backtest --final`, once) | after 4c |
+| 4c | Player ratings from play-by-play (RAPM); team strength from who plays | **done** |
+| — | Final holdout run (`--stage backtest --final`, once) | next |
 | 6 | Daily paper-trading log | — |
 
 ## Setup
@@ -45,18 +45,20 @@ python -m src.build --stage markets --kalshi-budget-minutes 110   # stop after 1
 python -m src.build --stage markets --skip-kalshi-prices          # refresh market lists only
 python -m src.build --stage markets --offline        # rebuild market tables from cache
 python -m src.build --stage model                    # baseline ratings -> predictions + report (Phase 3)
-python -m src.build --stage adjust                   # rest / travel / missing-player adjustments (Phase 4, ~15 s)
-python -m src.build --stage backtest                 # backtest vs Kalshi + report (Phase 5, ~15 s; holdout not read)
+python -m src.build --stage adjust                   # adjustments incl. player ratings (Phase 4/4c, ~40 s)
+python -m src.build --stage backtest                 # backtest vs Kalshi + report (Phase 5, ~45 s; holdout not read)
 python -m src.build --stage backtest --final         # ONCE, at the very end: also score the holdout season
 python -m src.build --stage tune                     # grid-search rating hyperparameters (~5 min)
+python -m src.build --stage tune_rapm                # coordinate search of player-rating settings (Phase 4c, ~15 min)
 ```
 
 `--stage all` (the default) runs ingest → process → report → markets → model → adjust → backtest
 (never `--final`).
-`tune` is run on its own; its best values are copied into `config.yaml`.
+`tune` and `tune_rapm` are run on their own; their best values are copied into `config.yaml`.
 
 Game data takes ~1 minute on first run (21 files, ~10 MB) and ~2 seconds
-afterwards. The first Kalshi price backfill is ~6,700 requests at ≤1 request/s
+afterwards. Play-by-play adds 7 files (~125 MB); turning it into stints takes ~10 s per
+season the first time and is cached per season after that (`data/processed/_cache/stints/`). The first Kalshi price backfill is ~6,700 requests at ≤1 request/s
 (~2.5 h; run it in chunks with `--kalshi-budget-minutes`); afterwards only new
 games are fetched (a few dozen requests a day). Market tables rebuild from cache
 in ~1 minute. Raw downloads are cached in `data/raw/` and are never re-fetched for
@@ -72,6 +74,7 @@ Run tests with `pytest` (from `nba_model/`).
 | `seasons.first` / `seasons.last` | Inclusive season range. Default `2020-21` … `2026-27` (last 6 complete seasons + current). |
 | `season_types` | Kept game types: `regular`, `play_in`, `playoff`. |
 | `ingest.source` | `sdv` (default) or `nba_api`. |
+| `ingest.sdv.files.play_by_play` | ESPN play-by-play file pattern (Phase 4c); remove the key to skip play-by-play. |
 | `ingest.http.*` | Politeness: ≥1 s between requests per host, 4 retries with exponential backoff, honours `Retry-After`. |
 | `asof.result_delay_hours` | A game's result is treated as public this many hours after tip-off (4). |
 | `season_flags` | Bubble (2019-20 from 2020-07-30) and limited-fans (2020-21) definitions. |
@@ -83,12 +86,13 @@ Run tests with `pytest` (from `nba_model/`).
 | `model.splits` | Seasons by role: `burn_in` 2020-21, `tune` 2021-22 → 2023-24, `validate` 2024-25, `market_validate` 2025-26 (strategy settings), `holdout` 2026-27 (sealed). |
 | `model.ratings.*` | Rating hyperparameters: `half_life_days` (decay), `prior_games` (preseason blend weight), `carryover`, the same three for pace, prior weights for the home edge / league average, first-season priors. |
 | `model.win_prob.sigma_method` | `probit` (default) or `residual`: how σ in `Φ(margin/σ)` is fitted on the tune seasons. |
-| `model.adjustments.order` | Order in which feature groups are tried: `rest`, `travel`, `players` (box / plus-minus / both variants), `postseason`, `shot_luck` (one / split offense-defense variants), `altitude`, `scale`. |
+| `model.adjustments.order` | Order in which feature groups are tried: `rest`, `travel`, `player_ratings` (alone / blended with the team ratings), `players` (box / plus-minus / both variants), `postseason`, `shot_luck` (one / split offense-defense variants), `altitude`, `scale`. |
 | `model.adjustments.min_logloss_gain` / `min_total_rmse_gain` | A group is kept only if it improves both CV and validate log loss by ≥ 0.0005 (totals: both total RMSEs by ≥ 0.01). |
 | `model.adjustments.schedule.*` | `rest_cap` (days of rest counted, 3), `travel_window_days` (a trip counts only if the previous game was this recent, 3). |
 | `model.adjustments.shot_luck.*` | League 3P% / FT% used to measure shooting luck: season to date plus `prior_attempts` (2000) at last season's rate; first-season priors. |
 | `model.adjustments.players.*` | Rotation threshold (12 expected min), half-lives for a player's share of games (60 d), minutes (30 d) and value (365 d), value shrinkage (300 prior minutes). |
-| `model.tuning.*` | Grids for `--stage tune`. |
+| `model.adjustments.player_ratings.*` | Phase 4c RAPM: stint decay (`half_life_days`), `ridge` (in full games), box-score prior (`box_prior_scale`, `box_prior_minutes`, `box_half_life_days`), rotation cut, expected-minutes half-life, `replacement_rating` for uncovered minutes, usual-lineup share half-life. |
+| `model.tuning.*` | Grids for `--stage tune`; `player_ratings_grid` for `--stage tune_rapm`. |
 | `backtest.*` | Phase 5: decision snapshot (`t1h`), markets, contracts per bet, edge thresholds, quote filters (spread, age, price range), `min_bets` for choosing a threshold, bootstrap draws, seed. |
 
 ## Data sources
@@ -97,7 +101,7 @@ Run tests with `pytest` (from `nba_model/`).
 
 | Source | Used for | Notes |
 |---|---|---|
-| **sportsdataverse mirror of ESPN data** (default) — [sportsdataverse-data releases](https://github.com/sportsdataverse/sportsdataverse-data/releases) | schedule with tip-off times and venues, team box scores, player box scores incl. DNP rows + reasons | Per-season parquet files on GitHub, updated nightly. Open-source project; underlying data is ESPN's. Downloaded 3 files/season. |
+| **sportsdataverse mirror of ESPN data** (default) — [sportsdataverse-data releases](https://github.com/sportsdataverse/sportsdataverse-data/releases) | schedule with tip-off times and venues, team box scores, player box scores incl. DNP rows + reasons; play-by-play (Phase 4c) | Per-season parquet files on GitHub, updated nightly. Open-source project; underlying data is ESPN's. Downloaded 4 files/season (play-by-play is ~20 MB/season). |
 | **stats.nba.com via `nba_api`** (optional) | team & player game logs | `LeagueGameLog`, 2 calls per season × game type. **stats.nba.com blocks most cloud/datacenter IPs** (requests hang or return "Access Denied"), so run `python -m src.build --source nba_api` from a home connection. Dates only (no tip-off times), no venues, no DNP rows. |
 
 Both sources are normalized to the same schema (`src/ingest/schema.py`), so
@@ -231,6 +235,18 @@ flags, venue).
   `home_bid_{s}`, `home_ask_{s}`, `p_home_last_{s}`, `winner_age_min_{s}`,
   `total_line_{s}`, `total_strikes_{s}` for s in t24h/t6h/t1h/close, and 24 h volumes.
 
+**`stints`** (Phase 4c, from play-by-play; `src/ingest/pbp.py`) — one row per stretch with the
+same ten players on the court: `game_id`, `period`, `start_s`/`end_s`/`seconds` (game clock),
+`home_pts`, `away_pts`, home players `h1`–`h5`, away players `a1`–`a5` (ESPN athlete ids, as in
+`player_games`). ESPN logs substitutions but not who starts a period, so period 1 uses the box-score
+starters and later periods are inferred from who appears in the period before being subbed in
+(technical fouls and coach's challenges ignored), topped up from the previous period's lineup.
+Events are ordered by the game clock (ESPN's sequence numbers are not always chronological). A period
+whose lineup can't be tracked is dropped. **`stints_qa`**: per game, the share of game time with a
+valid 5-on-5 lineup and the mean gap between each player's stint minutes and his box-score minutes.
+On 2020-21 → 2026-27 (8,086 games, 490k stints): 99.86% of game time is covered, the median
+minutes gap is 0.25 min, and in full games the stint points reproduce the final score in 99.8%.
+
 **`dropped`** — games excluded during ingest, with reason (preseason, All-Star /
 Rising Stars, postponed placeholders — the replayed game has its own id —
 and unresolved Cup bracket slots).
@@ -268,11 +284,18 @@ and unresolved Cup bracket slots).
   own, and the engine reads a result only once it is public. A test scrambles every
   score and box score from a cut-off on and checks that earlier features don't
   change. The postseason and altitude flags come from the schedule.
+* Player ratings (Phase 4c) are re-solved before every tip-off from the stints of games
+  whose result was public by then; expected minutes, usual lineups and the box-score prior
+  read player rows of those games only. The same-game input is again **who appears**. A test
+  scrambles every stint (scores and lineups), minute and box score from a cut-off on and
+  checks that all earlier features are unchanged (and later ones do change); the tuning stage
+  never computes seasons after the last tune season, and a test checks that scrambling a later
+  season leaves its score unchanged.
 * Holdout seasons are predicted but never evaluated. A test changes every
   holdout outcome and checks that σ, the tuning result and the report are
   unchanged. Phase 4 blanks holdout outcomes before any fitting, and a test checks
   that the selected adjustments, their coefficients and the report are unchanged
-  when holdout outcomes change.
+  when holdout outcomes (and holdout play-by-play) change.
 * The Phase 5 backtest is walk-forward: each season's adjustment coefficients and σ
   are refitted on earlier seasons only. A test changes one season's outcomes and checks
   that its own predictions don't move but the next season's do. Another changes every
@@ -460,6 +483,35 @@ report as of the time it prices, so Phase 6 results may be weaker.
 the adjustments `adj_margin` / `adj_total`, and the adjusted `pred_margin`,
 `pred_total`, `p_home_win` and `sigma`.
 
+## Player ratings from play-by-play (Phase 4c)
+
+Code: `src/ingest/pbp.py` (stints), `src/features/player_ratings.py` (ratings, team strength,
+tuning), group `player_ratings` in `src/model/adjusted.py`. Tuning report:
+`reports/tuning_player_ratings.md`.
+
+**Ratings (RAPM).** Every stint is one observation:
+`home pts − away pts ≈ (seconds/2880) · (home edge + Σ home player ratings − Σ away player ratings)`,
+weighted by its length (a full game = 1). A player's rating is his margin per 48 minutes relative to
+an average player. The fit is ridge regression: each player is pulled toward a **box-score prior**
+(0.5 × his Game Score value per 48 minutes, shrunk toward average by 250 minutes) with a weight of 25
+full games. Older stints count half after 730 days, so last season still counts. The ratings are
+re-solved before every tip-off from games already public (~30 s for all seven seasons).
+
+**Team strength from who plays.** Each player who appears and is expected to play ≥ 10 minutes
+(decayed average when playing) contributes `rating × expected minutes`. Minutes are scaled to the
+team's 240, and minutes nobody known covers (depleted rosters, call-ups, debuts) are played at a
+replacement rating of −4. `rapm_diff` = home − away strength. Players expected under 10 minutes
+are left out because they mostly appear in blowouts (counting them would leak the result; the
+tuning confirms that including them does worse, not better). The same formula over the team's
+usual lineup gives `rapm_usual_diff`; the difference, `rapm_avail_diff`, is the part that comes
+from who is in or out today.
+
+**Tuning** (tune seasons only, `--stage tune_rapm`): coordinate search over half-life, ridge,
+rotation cut, replacement rating and the box-score prior. The criterion is leave-one-season-out
+RMSE of `margin ~ baseline margin + rapm_diff + home site`; seasons after 2023-24 are never computed.
+
+RESULTS_PLACEHOLDER
+
 ## Backtest against the market (Phase 5)
 
 Code: `src/backtest/strategy.py` (bets, fees, CLV, ROI interval), `src/backtest/backtest.py`
@@ -629,12 +681,13 @@ nba_model/
                        reports; figures/ holds the backtest charts (committed)
   src/build.py         one-command rebuild
   src/core/            config, seasons, teams, venues, polite HTTP, raw cache, as-of view, leak checker
-  src/ingest/          schema, sdv (ESPN mirror), nba_stats (nba_api), tables, quality,
+  src/ingest/          schema, sdv (ESPN mirror), pbp (play-by-play -> stints), nba_stats (nba_api), tables, quality,
                        odds (conversions, vig, fees), match, sbr, kaggle_lines, kalshi,
                        markets (stage)
   src/features/        ratings (opponent-adjusted ratings + pace, as of any instant),
                        schedule (rest, back-to-backs, travel, postseason, altitude),
-                       players (missing-player impact), shot_luck (luck-adjusted rating shifts)
+                       players (missing-player impact), shot_luck (luck-adjusted rating shifts),
+                       player_ratings (RAPM from stints, team strength from who plays, tuning)
   src/model/           baseline (win prob, tuning, evaluation, report),
                        adjusted (one-group-at-a-time selection, fit, report)
   src/backtest/        strategy (bets, fees, CLV, ROI CI), backtest (walk-forward, comparisons), report

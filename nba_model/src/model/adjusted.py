@@ -9,6 +9,10 @@ Groups, tried in order (``model.adjustments.order``):
   (the road back-to-back). Totals: number of teams on a back-to-back.
 * ``travel``: distance from the previous game (thousands of km) and time zones crossed east / west, as
   home-minus-away differences. Totals: none.
+* ``player_ratings`` (Phase 4c): team strength from play-by-play player ratings (RAPM) of the players who
+  appear (:mod:`src.features.player_ratings`). Variants: ``player_ratings`` (``rapm_diff`` alone, added to
+  the baseline) and ``player_ratings_blend`` (``rapm_diff`` and the baseline's own rating difference, so the
+  fit chooses the weights of the two). Margin only.
 * ``players``: missing-player value. Variants: ``players_box`` (Game Score), ``players_pm`` (plus-minus)
   and ``players_both``; the best one by tune-season cross-validation is the candidate. Margin: home minus
   away; totals: sum of both teams.
@@ -41,6 +45,8 @@ import numpy as np
 import pandas as pd
 
 from ..core.config import Config
+from ..features.player_ratings import FEATURES as RAPM_FEATURES
+from ..features.player_ratings import RapmParams, rapm_features
 from ..features.players import PlayerParams, appearances, missing_player_features
 from ..features.ratings import RatingParams
 from ..features.schedule import ScheduleParams, game_context, rest_travel
@@ -54,6 +60,8 @@ log = logging.getLogger(__name__)
 GROUPS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "rest": (("rest_diff", "b2b_home", "b2b_away"), ("b2b_sum",)),
     "travel": (("travel_kkm_diff", "tz_east_diff", "tz_west_diff"), ()),
+    "player_ratings": (("rapm_diff",), ()),
+    "player_ratings_blend": (("rapm_diff", "rating_diff_pts"), ()),
     "players_box": (("miss_box_diff", "miss_min_diff"), ("miss_box_sum", "miss_min_sum")),
     "players_pm": (("miss_pm_diff", "miss_min_diff"), ("miss_pm_sum", "miss_min_sum")),
     "players_both": (("miss_box_diff", "miss_pm_diff", "miss_min_diff"), ("miss_box_sum", "miss_pm_sum", "miss_min_sum")),
@@ -63,24 +71,28 @@ GROUPS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "altitude": (("altitude_home",), ()),
     "scale": (("rating_diff_pts",), ()),
 }
-VARIANTS = {"players": ("players_box", "players_pm", "players_both"), "shot_luck": ("shot_luck", "shot_luck_split")}
-DEFAULT_ORDER = ("rest", "travel", "players", "postseason", "shot_luck", "altitude", "scale")
+VARIANTS = {"player_ratings": ("player_ratings", "player_ratings_blend"),
+            "players": ("players_box", "players_pm", "players_both"), "shot_luck": ("shot_luck", "shot_luck_split")}
+DEFAULT_ORDER = ("rest", "travel", "player_ratings", "players", "postseason", "shot_luck", "altitude", "scale")
+EXTRA_COLUMNS = ("players_known", "n_missing_home", "n_missing_away", "rapm_usual_diff", "rapm_avail_diff",
+                 "rapm_known")
 
 
 # --------------------------------------------------------------- features ---
 def build_features(cfg: Config, games: pd.DataFrame, player_games: pd.DataFrame,
                    baseline_pred: pd.DataFrame, team_games: pd.DataFrame | None = None,
-                   rating_params: RatingParams | None = None) -> pd.DataFrame:
+                   rating_params: RatingParams | None = None, stints: pd.DataFrame | None = None) -> pd.DataFrame:
     """Baseline predictions + every candidate feature, one row per game (all pre-game).
 
-    Missing-player features use who actually played as the availability input (see
-    :mod:`src.features.players`); games without player rows get 0 for them. Shooting-luck features need
-    ``team_games`` and the baseline's ``rating_params``; without them they are 0 (never selected).
+    Missing-player and player-rating features use who actually played as the availability input (see
+    :mod:`src.features.players`); games without player rows get 0 for the missing-player features and the
+    baseline's rating difference for ``rapm_diff``. Shooting-luck features need ``team_games`` and the
+    baseline's ``rating_params``, player ratings need ``stints``; without them they are 0 (never selected).
     """
     acfg = cfg["model"].get("adjustments", {})
     rt = rest_travel(games, ScheduleParams.from_config(acfg.get("schedule")))
-    mp = missing_player_features(games, player_games, appearances(player_games),
-                                 PlayerParams.from_config(acfg.get("players")))
+    appear = appearances(player_games)
+    mp = missing_player_features(games, player_games, appear, PlayerParams.from_config(acfg.get("players")))
     f = (baseline_pred.merge(rt, on="game_id", how="left").merge(mp, on="game_id", how="left")
          .merge(game_context(games), on="game_id", how="left"))
     if team_games is not None and rating_params is not None:
@@ -90,6 +102,16 @@ def build_features(cfg: Config, games: pd.DataFrame, player_games: pd.DataFrame,
     else:
         log.warning("no team box scores given: shooting-luck features set to 0")
         f = f.assign(**{c: 0.0 for c in LUCK_FEATURES})
+    if stints is not None:
+        rp = rapm_features(games, stints, player_games, appear, RapmParams.from_config(acfg.get("player_ratings")))
+        f = f.merge(rp, on="game_id", how="left")
+        f["rapm_known"] = f["rapm_diff"].notna()
+        f["rapm_diff"] = f["rapm_diff"].fillna(f["rating_diff_pts"])
+        f["rapm_usual_diff"] = f["rapm_usual_diff"].fillna(f["rating_diff_pts"])
+        f["rapm_avail_diff"] = f["rapm_avail_diff"].fillna(0.0)
+    else:
+        log.warning("no stints given: player-rating features set to 0")
+        f = f.assign(**{c: 0.0 for c in RAPM_FEATURES}, rapm_known=False)
     f["rest_diff"] = f["rest_home"] - f["rest_away"]
     f["b2b_sum"] = f["b2b_home"] + f["b2b_away"]
     f["travel_kkm_diff"] = (f["travel_km_home"] - f["travel_km_away"]) / 1000.0
@@ -252,10 +274,11 @@ class AdjustedResult:
 
 
 def run(cfg: Config, games: pd.DataFrame, player_games: pd.DataFrame,
-        base: B.BaselineResult | None = None, team_games: pd.DataFrame | None = None) -> AdjustedResult:
+        base: B.BaselineResult | None = None, team_games: pd.DataFrame | None = None,
+        stints: pd.DataFrame | None = None) -> AdjustedResult:
     """Features -> forward selection -> final fit on the tune seasons -> predictions for every game."""
     base = base or B.run(cfg, games)
-    f = build_features(cfg, games, player_games, base.predictions, team_games, base.params)
+    f = build_features(cfg, games, player_games, base.predictions, team_games, base.params, stints)
     f = B.attach_outcomes(f, games)
     # outcomes of the holdout are dropped before anything is fitted or scored
     f.loc[f["split"].eq("holdout"), ["margin", "total", "home_win"]] = np.nan
@@ -266,8 +289,7 @@ def run(cfg: Config, games: pd.DataFrame, player_games: pd.DataFrame,
     model = fit(f[f["split"].eq("tune")], sel.margin_features, sel.total_features, method)
     pred = model.predict(f)
     keep = ["game_id", "season", "split", "season_type", "game_date", "tipoff_utc", "home_team", "away_team"]
-    feats = sorted({c for g in GROUPS.values() for part in g for c in part} | {"players_known", "n_missing_home",
-                                                                              "n_missing_away"})
+    feats = sorted({c for g in GROUPS.values() for part in g for c in part} | set(EXTRA_COLUMNS))
     out = f[keep + feats].rename(columns={"rating_diff_pts": "base_rating_diff_pts"}).merge(
         f[["game_id", "pred_margin", "pred_total", "p_home_win"]].rename(
             columns={"pred_margin": "base_pred_margin", "pred_total": "base_pred_total",

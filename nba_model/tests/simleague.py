@@ -106,3 +106,36 @@ def simulate_team_box(games: pd.DataFrame, seed: int = 0, p3: float = 0.36, pft:
                          "fg3a": float(fg3a), "fg3m": float(rng.binomial(fg3a, p3)),
                          "fta": float(fta), "ftm": float(rng.binomial(fta, pft))})
     return pd.DataFrame(rows)
+
+
+def simulate_stints(games: pd.DataFrame, player_games: pd.DataFrame, ratings: dict[str, float],
+                    hca: float = 3.0, stints_per_game: int = 12, noise: float = 13.0, seed: int = 0) -> pd.DataFrame:
+    """Stints (``src.ingest.pbp.STINT_COLUMNS``) whose margins follow the given player ratings.
+
+    Each stint is ``2880 / stints_per_game`` seconds; lineups are five of the players who played, drawn
+    with probability proportional to minutes. Stint margin = length share x (home edge + sum of home ratings
+    - sum of away ratings) + normal noise (``noise`` = SD over a whole game).
+    """
+    rng = np.random.default_rng(seed)
+    played = player_games[player_games["minutes"].fillna(0) > 0]
+    by = {(gid, team): (g["player_id"].to_numpy(str), g["minutes"].to_numpy(float))
+          for (gid, team), g in played.groupby(["game_id", "team"], sort=False)}
+    sec = 2880.0 / stints_per_game
+    share = sec / 2880.0
+    rows = []
+    for g in games.itertuples(index=False):
+        if any((g.game_id, t) not in by or len(by[(g.game_id, t)][0]) < 5 for t in (g.home_team, g.away_team)):
+            continue                                       # no full lineup: no play-by-play
+        site = 0.0 if g.neutral_site else 1.0
+        for k in range(stints_per_game):
+            lineups = []
+            for team in (g.home_team, g.away_team):
+                ids, mins = by[(g.game_id, team)]
+                lineups.append(sorted(rng.choice(ids, size=5, replace=False, p=mins / mins.sum())))
+            h, a = lineups
+            m = share * (site * hca + sum(ratings[p] for p in h) - sum(ratings[p] for p in a)) \
+                + rng.normal(0, noise * np.sqrt(share))
+            rows.append({"game_id": g.game_id, "period": 1 + k * 4 // stints_per_game, "start_s": k * sec,
+                         "end_s": (k + 1) * sec, "seconds": sec, "home_pts": 9.0 + m / 2, "away_pts": 9.0 - m / 2,
+                         **{f"h{i + 1}": p for i, p in enumerate(h)}, **{f"a{i + 1}": p for i, p in enumerate(a)}})
+    return pd.DataFrame(rows)

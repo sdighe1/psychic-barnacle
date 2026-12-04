@@ -8,7 +8,7 @@ import pytest
 
 from src.model import adjusted as A
 
-from simleague import simulate, simulate_players, simulate_team_box
+from simleague import simulate, simulate_players, simulate_stints, simulate_team_box
 
 ALL_FEATURES = sorted({c for g in A.GROUPS.values() for part in g for c in part})
 
@@ -60,6 +60,7 @@ def test_selection_keeps_real_effects_and_drops_noise():
     steps = pd.DataFrame(sel.steps)
     assert set(steps["step"]) == {"baseline", *A.DEFAULT_ORDER}
     assert (steps.loc[steps["step"].eq("players"), "note"] == "variant not chosen").sum() == 2
+    assert (steps.loc[steps["step"].eq("player_ratings"), "note"] == "variant not chosen").sum() == 1
     base, rest = steps.iloc[0], steps[steps["step"].eq("rest")].iloc[0]
     assert rest["cv_logloss"] < base["cv_logloss"] and rest["validate_logloss"] < base["validate_logloss"]
 
@@ -74,8 +75,11 @@ def acfg(cfg):
 def test_run_end_to_end_and_holdout_is_never_read(acfg):
     lg = simulate(seasons=("2020-21", "2021-22", "2022-23", "2023-24", "2024-25"), days=40, seed=5)
     g, pg, tg = lg.games, simulate_players(lg.games, seed=2), simulate_team_box(lg.games, seed=3)
-    res = A.run(acfg, g, pg, team_games=tg)
+    rng = np.random.default_rng(1)
+    st = simulate_stints(g, pg, {p: float(rng.normal(0, 3)) for p in sorted(pg["player_id"].unique())}, seed=4)
+    res = A.run(acfg, g, pg, team_games=tg, stints=st)
     assert res.predictions["luck_margin_shift"].abs().sum() > 0
+    assert res.predictions["rapm_diff"].abs().sum() > 0
     assert len(res.predictions) == len(g)
     assert not {"margin", "total", "home_win"} & set(res.predictions.columns)
     ev = A.evaluate(res, g)
@@ -85,7 +89,9 @@ def test_run_end_to_end_and_holdout_is_never_read(acfg):
     hold = g2["season"].eq("2024-25")
     g2.loc[hold, ["home_pts", "margin"]] = [250, 150]
     g2.loc[hold, "home_win"] = True
-    res2 = A.run(acfg, g2, pg, team_games=tg)
+    st2 = st.copy()
+    st2.loc[st2["game_id"].isin(g2.loc[hold, "game_id"]), "home_pts"] = 99.0   # holdout play-by-play too
+    res2 = A.run(acfg, g2, pg, team_games=tg, stints=st2)
     assert res2.selection.steps == res.selection.steps
     np.testing.assert_array_equal(res2.model.beta, res.model.beta)
     assert A.evaluate(res2, g2)["by_split"] == ev["by_split"]

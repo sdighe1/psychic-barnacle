@@ -14,7 +14,7 @@ from src.backtest import strategy as S
 from src.build import main as build_main
 from src.model import adjusted as A
 
-from simleague import simulate, simulate_players, simulate_team_box
+from simleague import simulate, simulate_players, simulate_stints, simulate_team_box
 
 T0 = pd.Timestamp("2025-01-01 23:00", tz="UTC")
 
@@ -156,8 +156,10 @@ def _kalshi(g: pd.DataFrame, seed: int) -> tuple[pd.DataFrame, pd.DataFrame]:
 def test_backtest_end_to_end_and_holdout_is_never_read(bcfg, tmp_path):
     lg = simulate(seasons=SEASONS, days=40, seed=8)
     g, pg, tg = lg.games, simulate_players(lg.games, seed=3), simulate_team_box(lg.games, seed=4)
+    rng = np.random.default_rng(2)
+    st = simulate_stints(g, pg, {p: float(rng.normal(0, 3)) for p in sorted(pg["player_id"].unique())}, seed=6)
     kp, ks = _kalshi(g, seed=5)
-    res = BT.run(bcfg, g, kp, ks, None, pg, tg)
+    res = BT.run(bcfg, g, kp, ks, None, pg, tg, stints=st)
     rep = res.report
     assert rep["splits"] == ["tune", "validate", "market_validate"] and not rep["final"]
     assert set(res.bets["split"]) == {"market_validate"}                # no Kalshi prices before it here
@@ -170,7 +172,9 @@ def test_backtest_end_to_end_and_holdout_is_never_read(bcfg, tmp_path):
     hold = g2["season"].eq("2025-26")
     g2.loc[hold, "home_win"] = ~g2.loc[hold, "home_win"].astype(bool)
     g2.loc[hold, ["home_pts", "margin", "total"]] = [300, 200, 400]
-    res2 = BT.run(bcfg, g2, kp, ks, None, pg, tg)
+    st2 = st.copy()
+    st2.loc[st2["game_id"].isin(g2.loc[hold, "game_id"]), "home_pts"] = 99.0
+    res2 = BT.run(bcfg, g2, kp, ks, None, pg, tg, stints=st2)
     assert json.dumps(res2.report, default=str) == json.dumps(rep, default=str)
     pd.testing.assert_frame_equal(res2.bets, res.bets)
 
@@ -180,8 +184,8 @@ def test_backtest_end_to_end_and_holdout_is_never_read(bcfg, tmp_path):
     g3.loc[mv, "margin"] = -3 * g3.loc[mv, "margin"]                  # outcomes the refit reads
     g3.loc[mv, "home_win"] = g3.loc[mv, "margin"] > 0
     g3.loc[mv, "total"] = g3.loc[mv, "total"] + 30
-    p1 = BT.walk_forward(bcfg, A.run(bcfg, g, pg, team_games=tg), g)
-    p3 = BT.walk_forward(bcfg, A.run(bcfg, g3, pg, team_games=tg), g3)
+    p1 = BT.walk_forward(bcfg, A.run(bcfg, g, pg, team_games=tg, stints=st), g)
+    p3 = BT.walk_forward(bcfg, A.run(bcfg, g3, pg, team_games=tg, stints=st), g3)
     cols = ["game_id", "p_home_win", "pred_margin", "pred_total"]
     for s in ("2023-24", "2024-25"):
         pd.testing.assert_frame_equal(p1.loc[p1["season"].eq(s), cols].reset_index(drop=True),
@@ -190,7 +194,7 @@ def test_backtest_end_to_end_and_holdout_is_never_read(bcfg, tmp_path):
         p3.loc[p3["season"].eq("2025-26"), "p_home_win"])                 # the next season is refitted
 
     # the final run is the only one that scores the holdout
-    fin = BT.run(bcfg, g, kp, ks, None, pg, tg, final=True)
+    fin = BT.run(bcfg, g, kp, ks, None, pg, tg, final=True, stints=st)
     assert "holdout" in fin.report["accuracy"] and set(fin.bets["split"]) == {"market_validate", "holdout"}
     paths = BT.write_outputs(res, tmp_path, tmp_path / "reports")
     md = paths["md"].read_text()
