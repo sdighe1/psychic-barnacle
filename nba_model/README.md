@@ -16,11 +16,11 @@ closing lines, and measure closing-line value with **paper trades only**.
 | 2 | Market prices: Kalshi (live + historical), sportsbook closing lines (SBR + Kaggle), matcher | **done** |
 | 3 | Baseline rating model (opponent-adjusted ORtg/DRtg, HCA, margin → win prob) | **done** |
 | 4 | Adjustments: rest/back-to-backs, travel, missing players; 4b: postseason, shooting luck, altitude | **done** |
-| 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | **done** (holdout still sealed) |
+| 5 | Backtest vs. market (log loss, calibration, CLV, ROI with bootstrap CI) | **done** |
 | 4c | Player ratings from play-by-play (RAPM); team strength from who plays | **done** |
 | 4d | Minutes model, scoring ratings for totals, shooting-luck adjustment in the ratings, totals drift | **done** |
-| — | Final holdout run (`--stage backtest --final`, once) | next |
-| 6 | Daily paper-trading log | — |
+| — | Final holdout run (`--stage backtest --final`, once) | **done** 2026-12-04 (311 games) |
+| 6 | Daily paper-trading log | next |
 
 ## Setup
 
@@ -769,8 +769,10 @@ checked the compressed probabilities (not a real loss). The threshold rule, appl
 model, chose no bets at all. Phase 4d (scoring ratings for totals, the luck adjustment) improved it
 again, and the rule now picks edge ≥ 0.075 for winners and for totals, with intervals that include
 zero, negative closing-line value after fees and a half-season check that loses. The final holdout run scores the model against
-Kalshi on 2026-27 and paper-trades those two thresholds. What could still help is real pre-game
-injury reports, which would also remove the lookahead advantage (Phase 6 logs them live).
+Kalshi on 2026-27 and paper-trades those two thresholds; see
+[Final holdout result](#final-holdout-result-2026-27): the bets lost 3.9% with negative CLV after fees.
+What could still help is real pre-game injury reports, which would also remove the lookahead
+advantage (Phase 6 logs them live).
 
 **`backtest_predictions`** / **`backtest_bets`** (`data/processed/`):
 * `backtest_predictions`: walk-forward pre-game predictions per game, with `players_margin`
@@ -778,6 +780,55 @@ injury reports, which would also remove the lookahead advantage (Phase 6 logs th
 * `backtest_bets`: every candidate bet in the scored splits (one per game and market) with
   price, fee, edge, entry and closing mid, win, stake, profit, CLV and move. Thresholds
   filter it by `edge`.
+
+## Final holdout result (2026-27)
+
+Run once on 2026-12-04 with `python -m src.build --stage backtest --final`, after Phase 4d and
+with every setting fixed beforehand (`reports/backtest_final.md`, `data/processed/*_final.parquet`).
+The holdout is the **311 games from 2026-10-20 to 2026-12-01**. The ESPN mirror had no later results
+that day; a refresh just before the run re-downloaded identical files. Re-running the non-final
+backtest after the refresh reproduced the 2025-26 numbers and the chosen thresholds exactly.
+Coefficients and σ were refitted on 2021-22 … 2025-26.
+
+| | holdout 2026-27 | 2025-26 (for comparison) |
+|---|---|---|
+| log loss, model (Kalshi-priced games) | 0.6136 (308) | 0.5826 (1,308) |
+| log loss, Kalshi 24h / 1h / close | 0.5949 / 0.5930 / 0.5914 | 0.5872 / 0.5771 / 0.5766 |
+| margin RMSE / slope | 14.09 / 0.91 | 14.14 / 1.10 |
+| total MAE: model / Kalshi 1h / Kalshi close | 14.46 / 14.35 / 14.29 | 14.72 / 14.50 / 14.51 |
+| model given the 1h price (information test) | −0.95 ± 0.49 | 0.24 ± 0.22 |
+
+**Paper trades at the thresholds chosen on 2025-26** (edge ≥ 0.075, 100 contracts, Kalshi fees):
+
+| market | bets | ROI (95% CI) | profit | CLV / after fees (c per contract) |
+|---|---|---|---|---|
+| winners | 25 | −21.4% (−64.5% … +25.1%) | −$245 | +1.24 / −0.36 |
+| totals | 80 | +1.4% (−21.7% … +24.6%) | +$53 | +0.29 / −1.43 |
+| together | 105 | −3.9% | −$192 on $4,892 staked | |
+
+**What it shows.**
+
+* **The model trails the market more on the holdout than on 2025-26.** The holdout is all early
+  season, where the model is weakest: its ratings start from last season and roster changes take
+  weeks to show. In the same six weeks of 2025-26 the model trailed the 1h price by 0.013 ± 0.007
+  in log loss (by 0.023 in the first 40 days), and by 0.004 for the rest of the season. On the
+  holdout the gap is 0.021 ± 0.007. That is in line with the early-season pattern, not a sign that
+  the model broke.
+* **Where the model disagreed with the market, the market was right.** Given the 1h price the
+  model's coefficient is −0.95 ± 0.49 (given the close −1.26 ± 0.52). On 308 early-season games
+  this is noisy, but it is the opposite of an edge.
+* **Totals held up better.** Model MAE 14.46 vs 14.35 for the 1h price, a smaller gap than on
+  2025-26 (0.22).
+* **No profitable strategy.** The 105 paper bets lost 3.9%. Both intervals are wide, and closing-line
+  value after fees is negative for both markets, as it was on 2025-26. The prices moved toward the
+  winner bets (+1.8c) but by less than the fee.
+* **Late moves** behave as before: the 1h→close move tracks the who-is-in-or-out part at
+  0.115 ± 0.018. That part uses who actually played, information the 1h price does not fully have.
+
+**Conclusion.** Across 2025-26 and the holdout the model is a reasonable pricer that comes within
+about 0.005–0.02 log loss of Kalshi. It does not beat the price an hour before tip-off, and nothing
+here survives Kalshi's taker fee. The holdout is now used: any further model change must be judged
+on new games (Phase 6), not on 2026-27 so far.
 
 ## Data quality
 

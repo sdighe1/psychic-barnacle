@@ -145,8 +145,8 @@
     }
   ],
   "kalshi_selected_markets": 6666,
-  "kalshi_markets_with_prices": 6654,
-  "kalshi_games_with_prices": 1730,
+  "kalshi_markets_with_prices": 6666,
+  "kalshi_games_with_prices": 1733,
   "accuracy": {
     "book": {
       "by_era": [
@@ -255,6 +255,25 @@
       "mean_abs_diff_close": 0.024498820161583158
     }
   },
-  "fetch": {},
+  "fetch": {
+    "sbr_files": 3,
+    "kaggle_file": "cviaxmiwnptr__nba-betting-data-october-2007-to-june-2024_v4.zip",
+    "kalshi_cutoff": {
+      "market_positions_last_updated_ts": "2026-10-05T00:00:00Z",
+      "market_settled_ts": "2026-10-05T00:00:00Z",
+      "orders_updated_ts": "2026-11-20T00:00:00Z",
+      "trades_created_ts": "2026-10-05T00:00:00Z"
+    },
+    "kalshi_fetch": {
+      "selected": 6666,
+      "cached": 6654,
+      "fetched": 12,
+      "failed": 0,
+      "remaining": 0,
+      "requests": 12,
+      "stopped_early": false,
+      "first_failures": []
+    }
+  },
   "vig_method": "multiplicative"
 }

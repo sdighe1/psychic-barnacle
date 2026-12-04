@@ -56,7 +56,7 @@ Spread -> win probability: `p_home = Phi(-spread_home / sigma)`, **sigma = 11.55
 ## Kalshi price snapshots
 
 * markets selected for price history: **6666** (1728 winner, 4938 totals strikes)
-* markets with cached prices: **6654**; games with a price table row: **1730**
+* markets with cached prices: **6666**; games with a price table row: **1733**
 
 | snapshot | winner_games | median_bid_ask | logloss_mid | brier_mid | total_games | total_line_MAE |
 |---|---|---|---|---|---|---|
